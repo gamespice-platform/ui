@@ -1,4 +1,4 @@
-[![UI - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/11-gs-ui)
+[![UI - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/banner.png)](https://moddingcommunity.com/a/11-gs-ui)
 
 Screens, HUD and menus for a Godot 4 game, with no art assets. A screen stack that works out z-order, input blocking and mouse mode from one place, a settings panel generated from any `GSConfig`, a rebinder with conflict detection, and data-driven HUD widgets.
 
