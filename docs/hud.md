@@ -140,6 +140,22 @@ Decided 2026-10-11 by grepping every game's HUD for its own version (`gs-ui-hud-
 
 **An extraction is finished when the last caller moves.** Each game above with a hand-rolled equivalent has a queue item `hud-pieces-<game>-1`; until it is done that game still draws its own, FC included.
 
+## The round HUD skeleton (API 29)
+
+`GSGameHud` is the `CanvasLayer` every Zee round HUD was copying: a click-through `Screen` root, the black `Blind` overlay a seeker or a dead player sits behind, a shout line that clears itself, a spectator line, and the call that tells GameSpice Menu which root and theme to follow. A game extends it, overrides `_hud_theme()` (its piece theme) and `is_blind()`, and keeps only what is its own.
+
+| Member | What |
+| --- | --- |
+| `_build_screen()`, `_build_blind()` | the root, and the blind as its first child so every line draws over it |
+| `_label(size)`, `_cover(name, colour)`, `_bar_at(colour, preset, l, t, r, b)` | a click-through outlined label, a hidden full-screen cover, a hidden bar at offsets |
+| `dot_crosshair(alive)` | the 3 px dot every round game aims with, unparented; `alive` is the game's own rule |
+| `shout(text, seconds)`, `tick_shout(delta)` | a line that clears itself |
+| `set_watching(text)` | the spectator line; writes only when the text changes |
+| `present_blind(delta)`, `fade(item, shown, delta)` | a quarter-second fade that writes nothing once settled |
+| `changed(slot, key)`, `reset_changed()` | per-line integer keys, so a game formats a string only when its numbers move |
+
+**Update on change, not per frame.** A HUD's `_process` runs every frame; a `"%d running" % n` there builds a string every frame for a number that changes a few times a round. Pack the numbers into one `int` key (`a * 1000 + b`) and format only when `changed(slot, key)` says so. `examples/game_hud_selftest.tscn` checks the skeleton offline.
+
 ## Deliberately not here
 
 - **Transitions and animation.** `GSUiConfig.transition_sec` and `reduced_motion` are declared and nothing reads them. A tween that a headless test cannot observe, on a stack whose whole value is being deterministic, is a bad first thing to add.

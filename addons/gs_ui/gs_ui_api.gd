@@ -47,5 +47,7 @@ extends RefCounted
 # 26: GSLoadoutBar, the bottom-right row of weapon and kit slots with a weight bar (set_slots, set_weight).
 # 27: GSLoadoutBar.set_layout: STACK (a right-edge column of plates) and BUTTONS (ability buttons with cooldowns).
 # 28: GSLoadoutBar slots take a "glyph" (&"medkit", &"pills"; GSLoadoutGlyphs); weight readout on a plate, pale icon wells.
-const LEVEL := 28
+# 29: GSGameHud, the round HUD skeleton (screen root, blind, shout, spectator line, menu theme, dot crosshair,
+#     fade() and changed() so a line is formatted only when its numbers move).
+const LEVEL := 29
 const OLDEST := 1
