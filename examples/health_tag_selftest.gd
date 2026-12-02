@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/health_tag_selftest.tscn
 
-const CHECKS := 15
+const CHECKS := 17
 
 var _passed := 0
 var _failed := 0
@@ -52,7 +52,13 @@ func _run() -> void:
 	_check(is_equal_approx(tag._bar.scale.x, 0.6) and is_equal_approx(tag._bar.scale.y, 0.06 / GSHealthTag.BAR_SIZE.y), "configure sizes the bar")
 	_check(tag._material.get_shader_parameter("modern") == 1.0 and tag._label_gap < 0.2, "configure picks the modern look and a tighter name gap")
 	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 0.25)
-	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 0.25) and is_equal_approx(tag._label.modulate.a, 0.25), "opacity fades the bar and the name")
+	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 0.25) and is_equal_approx(tag._label.transparency, 0.75) and tag._label.modulate.a == 1.0, "opacity fades the bar and the whole name (transparency, no glyph rebuild)")
+	GSHealthTag.label_fade_transparency = false
+	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 0.25)
+	_check(is_equal_approx(tag._label.modulate.a, 0.25) and tag._label.transparency == 0.0, "label_fade_transparency off fades the text colour")
+	GSHealthTag.label_fade_transparency = true
+	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 1.0)
+	_check(tag._label.transparency == 0.0 and tag._label.modulate.a == 1.0, "full opacity leaves the name opaque")
 	tag.update(0.5, true, true, "Ann", true, 0.016)
 	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 1.0), "opacity defaults to opaque")
 	var other := GSHealthTag.new()

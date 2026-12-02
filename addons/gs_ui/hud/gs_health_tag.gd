@@ -82,6 +82,11 @@ var _target: float = 1.0
 var _bar_size := BAR_SIZE
 var _modern: bool = false
 var _label_gap: float = BAR_SIZE.y * 0.5 + 0.17
+## How [method update] fades the name. True (the default): the whole label (text and outline) fades through its
+## [member GeometryInstance3D.transparency], which the renderer applies per instance. False: the opacity goes into the
+## text colour, which Label3D bakes into its glyph meshes, so every change rebuilds them (a tag fading with distance
+## rebuilt them every frame, about 0.23 ms a frame at 32 players); the outline then keeps its own alpha.
+static var label_fade_transparency: bool = true
 
 
 func _init() -> void:
@@ -167,7 +172,11 @@ func update(fraction: float, bar: bool, named: bool, player_name: String, friend
 	if named:
 		_label.text = player_name
 		var ink := Color(0.82, 0.96, 1.0) if friend else Color(1.0, 0.86, 0.84)
-		ink.a = opacity
+		if label_fade_transparency:
+			_label.transparency = 1.0 - opacity
+		else:
+			ink.a = opacity
+			_label.transparency = 0.0
 		_label.modulate = ink
 
 
