@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/health_tag_selftest.tscn
 
-const CHECKS := 14
+const CHECKS := 15
 
 var _passed := 0
 var _failed := 0
@@ -47,6 +47,7 @@ func _run() -> void:
 	_check(tag.global_transform.basis.is_finite() and absf(tag.global_transform.basis.z.normalized().dot(Vector3.UP)) > 0.99, "faces a camera straight above without a degenerate basis")
 	tag.face(null)
 	_check(true, "a null camera is ignored")
+	_check(tag._label.billboard == BaseMaterial3D.BILLBOARD_ENABLED and "INV_VIEW_MATRIX" in GSHealthTag.SHADER_CODE, "the name and the bar face every camera, not only the one face() was given")
 	tag.configure(0.6, 0.06, true)
 	_check(is_equal_approx(tag._bar.scale.x, 0.6) and is_equal_approx(tag._bar.scale.y, 0.06 / GSHealthTag.BAR_SIZE.y), "configure sizes the bar")
 	_check(tag._material.get_shader_parameter("modern") == 1.0 and tag._label_gap < 0.2, "configure picks the modern look and a tighter name gap")

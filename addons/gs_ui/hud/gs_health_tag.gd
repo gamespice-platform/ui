@@ -4,7 +4,7 @@ extends Node3D
 
 ## The tag over another player's head: a slim glass pill health bar (one shader quad: rounded ends, a
 ## fill that eases and a pale trail that drains behind a hit, quarter ticks, a gloss) and their name above it.
-## Client side, drawing only. [method face] turns it to the camera; [method update] says what to show.
+## Client side, drawing only. The bar and the name face every camera that draws them; [method face] turns the node to the main one; [method update] says what to show.
 
 const BAR_SIZE := Vector2(1.0, 0.115)
 const FILL_FULL := Color(0.30, 0.88, 0.50)
@@ -22,6 +22,13 @@ uniform vec2 size = vec2(1.0, 0.115);
 uniform float edge = 0.014;
 uniform float opacity = 1.0;
 uniform float modern = 0.0;
+// Faces whichever camera draws it (a second viewport, a spectator), keeping the node's place and scale: face() turns only to one camera.
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0), vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0), vec4(0.0, 0.0, 0.0, 1.0));
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+}
 float pill(vec2 p, vec2 half_size) {
 	float r = half_size.y;
 	vec2 q = abs(p) - (half_size - vec2(r));
@@ -98,6 +105,8 @@ func _init() -> void:
 	_label.outline_modulate = Color(0.0, 0.0, 0.0, 0.85)
 	_label.shaded = false
 	_label.double_sided = true
+	# Read the right way round from every camera, not mirrored from one behind the camera face() turned it to.
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	_label.position = Vector3(0.0, BAR_SIZE.y * 0.5 + 0.17, 0.001)
 	add_child(_label)
