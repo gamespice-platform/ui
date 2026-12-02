@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dcxdpabes1hkl"
-path="res://.godot/imported/ultimate_weapons_pack.png-e55e55ad67b42ac20be8e845613387bd.ctex"
+path="res://.godot/imported/ultimate_weapons_pack.png-057fbc648f707d8c3fab83bcc810def2.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://addons/gs_ui/icons/jestan/ultimate_weapons_pack.png"
-dest_files=["res://.godot/imported/ultimate_weapons_pack.png-e55e55ad67b42ac20be8e845613387bd.ctex"]
+dest_files=["res://.godot/imported/ultimate_weapons_pack.png-057fbc648f707d8c3fab83bcc810def2.ctex"]
 
 [params]
 

@@ -97,6 +97,8 @@ static var _fonts: Dictionary = {}
 
 ## [method _theme_font]'s last answer, held in a one-element array (empty: not asked since the theme chain changed).
 var _theme_font_known: Array = []
+var _plate_box: StyleBoxFlat = null
+var _colours: Dictionary[StringName, Color] = {}
 
 
 func _init() -> void:
@@ -166,9 +168,15 @@ static func covered_rect(control: Control) -> Rect2:
 
 ## A colour by name: the theme's, or [constant DEFAULTS].
 func colour(key: StringName) -> Color:
-	if has_theme_color(key, THEME_TYPE):
-		return get_theme_color(key, THEME_TYPE)
-	return DEFAULTS.get(key, Color.WHITE)
+	# Answered from a per-piece cache, cleared with the theme-font cache by the theme-changed notification: a piece asks
+	# for the same few colours dozens of times a frame.
+	var known: Variant = _colours.get(key)
+	if known != null:
+		return known
+	var found: Color = get_theme_color(key, THEME_TYPE) if has_theme_color(key, THEME_TYPE) else DEFAULTS.get(key, Color.WHITE)
+	if is_inside_tree():
+		_colours[key] = found
+	return found
 
 
 ## A theme constant by name: the theme's, or [constant DEFAULT_CONSTANTS].
@@ -234,6 +242,7 @@ func _theme_font() -> Font:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_PARENTED:
 		_theme_font_known = []
+		_colours.clear()
 
 
 func _theme_font_walk() -> Font:
@@ -290,14 +299,21 @@ func ink_text(
 ## A rounded plate. [param fill] defaults to the theme's `plate`, [param edge] to
 ## `plate_edge`.
 func ink_plate(rect: Rect2, fill: Color = Color(0, 0, 0, -1), radius: int = 7, edge: Color = Color(0, 0, 0, -1), edge_width: int = 1) -> void:
-	var box := StyleBoxFlat.new()
+	# One StyleBoxFlat per piece, rewritten per call: draw_style_box copies what it needs into the canvas item,
+	# so a piece that draws a dozen plates a frame allocates nothing.
+	var box := _plate_box
+	if box == null:
+		box = StyleBoxFlat.new()
+		box.anti_aliasing = true
+		_plate_box = box
 	box.bg_color = colour(&"plate") if fill.a < 0.0 else fill
 	box.set_corner_radius_all(radius)
-	box.anti_aliasing = true
 	var line := colour(&"plate_edge") if edge.a < 0.0 else edge
 	if line.a > 0.0 and edge_width > 0:
 		box.border_color = line
 		box.set_border_width_all(edge_width)
+	else:
+		box.set_border_width_all(0)
 	draw_style_box(box, rect)
 
 

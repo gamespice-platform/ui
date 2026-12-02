@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/game_hud_selftest.tscn
 
-const CHECKS := 21
+const CHECKS := 23
 
 
 class Blindable extends GSGameHud:
@@ -47,6 +47,17 @@ func _check(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	print("gs-ui game hud self-test")
+	var piece := GSHudPiece.new()
+	add_child(piece)
+	var theme := Theme.new()
+	theme.set_color(&"plate", GSHudPiece.THEME_TYPE, Color(0.9, 0.1, 0.2, 1.0))
+	piece.theme = theme
+	_check(piece.colour(&"plate") == Color(0.9, 0.1, 0.2, 1.0), "a piece answers its theme's colour")
+	theme.set_color(&"plate", GSHudPiece.THEME_TYPE, Color(0.2, 0.3, 0.4, 1.0))
+	piece.theme = null
+	piece.theme = theme
+	_check(piece.colour(&"plate") == Color(0.2, 0.3, 0.4, 1.0), "the colour cache follows a theme change")
+	piece.queue_free()
 	var hud := Blindable.new()
 	add_child(hud)
 	var root := hud._build_screen()
