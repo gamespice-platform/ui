@@ -5,6 +5,7 @@ extends RefCounted
 ## [b]Set every offset, all four AFTER the anchors:[/b] assigning `anchor_right` recomputes offsets from the current (empty) rectangle, so a
 ## fresh Control stays nought pixels wide and draws nothing while every property reads correctly.
 
+const CHANNEL := "ui.chat"
 const SELF_MUTE_SERVICE := &"gs_self_mute"
 const SELF_MUTE_SCRIPT := "res://addons/gs_chat/runtime/gs_chat_self_mute.gd"
 
@@ -140,7 +141,7 @@ static func register_actions(window: GSChatWindow) -> void:
 
 	# What the keys ENDED UP as, not what was asked for: ensure_action keeps a binding the
 	# project or the player already has, so "Y does not open chat" is answered by this line.
-	GSLog.debug(GSChatWindow.CHANNEL, "chat keys", {
+	GSLog.debug(CHANNEL, "chat keys", {
 		"open": GSInputBinding.describe_action(window.open_action),
 		"team": GSInputBinding.describe_action(window.team_action),
 		"cycle": GSInputBinding.describe_action(window.cycle_action),

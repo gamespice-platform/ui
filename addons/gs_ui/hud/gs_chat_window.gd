@@ -38,8 +38,6 @@ extends Control
 ## in a settings document as text through [GSInputBinding]. A hardcoded [constant KEY_Y]
 ## is a key somebody cannot move, on a keyboard whose Y is somewhere else.
 
-const CHANNEL := "ui.chat"
-
 ## Somebody pressed enter on a non-empty line. [param text] is raw and unsanitised.
 ##
 ## [b]Unsanitised on purpose.[/b] The server decides what a line may contain and its answer

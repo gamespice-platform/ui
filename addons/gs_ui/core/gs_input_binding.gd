@@ -9,7 +9,6 @@ extends RefCounted
 ## lives. This class keeps the name every game already calls; new code names the GameSpice
 ## Input classes directly. Requires GameSpice Input (`addons/gs_input`).
 
-const CHANNEL := GSInputMap.CHANNEL
 const UNBOUND := GSInputText.UNBOUND
 const MOUSE_NAMES := GSInputText.MOUSE_NAMES
 

@@ -5,8 +5,6 @@ extends PanelContainer
 ## [b]Rows are dictionaries[/b], so this names nothing outside GameSpice Core: the keys are those [code]GSBrowserEntry.to_row()[/code] makes (address, name, map, players, max_players, ping_ms, status, secure).
 ## [b]Selecting is not joining[/b]: a press selects, Join (or [method join_selected]) joins. Rows are kept by address and updated in place, so a refresh leaves a pad's focus put.
 
-const CHANNEL := "ui.servers"
-
 ## The player asked to join [param address].
 signal join_requested(address: String)
 
