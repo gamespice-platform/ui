@@ -98,6 +98,10 @@ static var _fonts: Dictionary = {}
 ## [method _theme_font]'s last answer, held in a one-element array (empty: not asked since the theme chain changed).
 var _theme_font_known: Array = []
 var _plate_box: StyleBoxFlat = null
+var _plate_bg := Color(0, 0, 0, -1)
+var _plate_radius := -1
+var _plate_line := Color(0, 0, 0, -1)
+var _plate_width := -1
 var _colours: Dictionary[StringName, Color] = {}
 
 
@@ -306,14 +310,20 @@ func ink_plate(rect: Rect2, fill: Color = Color(0, 0, 0, -1), radius: int = 7, e
 		box = StyleBoxFlat.new()
 		box.anti_aliasing = true
 		_plate_box = box
-	box.bg_color = colour(&"plate") if fill.a < 0.0 else fill
-	box.set_corner_radius_all(radius)
+	var bg := colour(&"plate") if fill.a < 0.0 else fill
 	var line := colour(&"plate_edge") if edge.a < 0.0 else edge
-	if line.a > 0.0 and edge_width > 0:
-		box.border_color = line
-		box.set_border_width_all(edge_width)
-	else:
-		box.set_border_width_all(0)
+	var width := edge_width if line.a > 0.0 else 0
+	# Most plates a frame repeat last frame's look: write the box only when its look changed.
+	if bg != _plate_bg or radius != _plate_radius or line != _plate_line or width != _plate_width:
+		_plate_bg = bg
+		_plate_radius = radius
+		_plate_line = line
+		_plate_width = width
+		box.bg_color = bg
+		box.set_corner_radius_all(radius)
+		if width > 0:
+			box.border_color = line
+		box.set_border_width_all(width)
 	draw_style_box(box, rect)
 
 
