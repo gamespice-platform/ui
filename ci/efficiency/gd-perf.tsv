@@ -236,7 +236,6 @@ addons/gs_ui/hud/gs_status_lines.gd::_text_of::dynamic_call	1
 addons/gs_ui/hud/gs_status_lines.gd::_text_of::string_build	1
 addons/gs_ui/hud/gs_status_lines.gd::describe::untyped_array	1
 addons/gs_ui/hud/gs_status_lines.gd::effect_text::string_build	2
-addons/gs_ui/hud/gs_status_lines.gd::show_lines::string_build	1
 addons/gs_ui/hud/gs_status_lines.gd::show_lines::untyped_array	1
 addons/gs_ui/hud/gs_table_view.gd::_make_cell::untyped_array	1
 addons/gs_ui/hud/gs_table_view.gd::_make_icon::untyped_array	1

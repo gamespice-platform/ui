@@ -19,10 +19,18 @@ var rows: Array = []
 
 
 func show_lines(p_rows: Array) -> void:
-	var kept := p_rows.slice(0, max_lines)
-	if str(kept) != str(rows):
-		rows = kept
-		queue_redraw()
+	# Compared row by row, not as text: a host hands the rows over every frame, and str() of both built two strings each time.
+	var n := mini(p_rows.size(), max_lines)
+	if n == rows.size():
+		var same := true
+		for i in n:
+			if typeof(p_rows[i]) != typeof(rows[i]) or p_rows[i] != rows[i]:
+				same = false
+				break
+		if same:
+			return
+	rows = p_rows.slice(0, max_lines)
+	queue_redraw()
 
 
 func clear() -> void:

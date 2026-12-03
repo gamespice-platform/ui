@@ -44,7 +44,12 @@ static func clock_text(seconds: float) -> String:
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 
+## The same scores again redraw nothing: a game hands them over every frame (prop-hunt, murder-mystery), and each redraw
+## re-inks every plate and outlined word on the strip.
 func show_scores(p_left: int, p_right: int, p_left_tag: String, p_right_tag: String, p_left_colour: Color, p_right_colour: Color) -> void:
+	if (sides and p_left == left_score and p_right == right_score and p_left_tag == left_tag and p_right_tag == right_tag
+			and p_left_colour == left_colour and p_right_colour == right_colour):
+		return
 	left_score = p_left
 	right_score = p_right
 	left_tag = p_left_tag
