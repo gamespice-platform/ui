@@ -1,8 +1,6 @@
 extends GSScoreStrip
-## A score strip handed the same scores and clock every frame, as prop-hunt and murder-mystery do, timed in its draw.
-## Rounds of ROUND frames alternate between that and forcing a redraw after the hand-over (what show_scores did before
-## it skipped the same scores). Prints `STRIP_BENCH skip_us_per_frame= redraw_us_per_frame= draw_us=` (medians of rounds;
-## draw_us is one full strip draw, its plates and outlined words). Args after `--`: --rounds N (default 10).
+## A score strip handed the same scores and clock every frame (as prop-hunt and murder-mystery do), timed in its draw: rounds of ROUND frames alternate skipping the repeat and forcing a redraw.
+## Prints `STRIP_BENCH skip_us_per_frame= redraw_us_per_frame= draw_us=` (round medians; draw_us is one full strip draw). Args after `--`: --rounds N (default 10).
 
 const ROUND := 60
 

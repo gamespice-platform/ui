@@ -3,7 +3,7 @@ extends "stack_checks.gd"
 ## The settings screen, key-binding and input-binding sections of the GameSpice UI selftest.
 
 
-# --- Bindings --------------------------------------------------------------
+# Bindings
 
 
 func _test_settings_screen() -> void:
@@ -55,34 +55,9 @@ func _test_settings_screen() -> void:
 	_done()
 
 func _check_settings_scroll(plain: GSSettingsScreen) -> void:
-	# THE CHECK A PICTURE HAD TO FIND FIRST.
-	#
-	# A `GSSettingsPanel` is as tall as the document it was handed, and `GSUiConfig` alone
-	# comes out around 600 pixels. Without a scroll container the column grew past the panel
-	# and past the bottom of the SCREEN, taking Apply, Revert and Back with it -- a settings
-	# screen a player can read and cannot save from or leave. Every assertion passed: the
-	# screen had a size, the panel had a size, the editors existed, and Apply worked when
-	# called in code.
-	# A STRUCTURAL CHECK, DELIBERATELY, because the behavioural ones cannot fail here.
-	#
-	# The bug was the panel growing past the bottom of the window and taking Apply, Revert
-	# and Back with it — a settings screen a player can read and cannot save from. Three
-	# assertions were tried against it and all three passed with the bug in place:
-	#
-	#   "Apply is inside the panel"   — a PanelContainer GROWS to fit, so the button stays
-	#                                   inside a panel that has itself left the window.
-	#   "Apply is inside the screen"  — a headless viewport is 64 x 64, so every screen in
-	#                                   this suite is 64 x 64 and nothing measured against
-	#                                   one means anything. `plain.size.y > 0` passes at 64
-	#                                   as happily as at 800.
-	#   "a long and a short document  — at 64 x 64 the layout resolves the same either way.
-	#    make the same-sized panel"
-	#
-	# Each was armed by replacing the ScrollContainer with a plain box and re-running; none
-	# fired. So the guard is the structure plus the reason, and the actual guard is
-	# `tools/screenshot.sh`. A check that reports its healthy case while blind is the shape
-	# this family stopped reading `tools/check.sh` over, and shipping one here would have
-	# been worse than shipping none.
+	# THE CHECK A PICTURE HAD TO FIND FIRST: a GSSettingsPanel is as tall as its document (GSUiConfig alone ~600 px); without a scroll container the column
+	# grew past the screen and took Apply, Revert and Back with it. STRUCTURAL ON PURPOSE: the behavioural checks (Apply inside the panel or screen, long vs short
+	# document) all passed with the bug, since a headless viewport is 64 x 64 and a PanelContainer grows to fit. The real guard is `tools/screenshot.sh`.
 	var apply_button := plain.get_node_or_null("Panel/Column/Buttons/Apply") as Control
 	_check(apply_button != null, "the panel has an Apply button")
 
@@ -172,13 +147,9 @@ func _check_pause_screen(stack: GSScreenStack) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	# THAT THE PUSH LANDED, which nothing asserted and a rendered frame is what found.
-	#
-	# `GSScreen`'s default id is the NODE NAME, so a screen called `Pause` registered as
-	# `&"Pause"` and `push(&"pause")` answered "no such screen" -- reported, not fatal, so
-	# the menu simply never opened. Every check below this line passed anyway: a registered
-	# screen is sized and focusable whether or not it is on screen. A test that asserts
-	# only the things that are true either way is a test that passes for the wrong reason.
+	# THAT THE PUSH LANDED, which only a rendered frame found: `GSScreen`'s default id is the NODE NAME, so a screen called `Pause` registered as `&"Pause"`
+	# and `push(&"pause")` answered "no such screen" (reported, not fatal). Every check below passes either way: a registered screen is sized and focusable
+	# on screen or not.
 	_check(stack.top_id() == &"pause", "and OPENS, rather than registering under its node name")
 	_check(pause.visible, "so the screen is actually visible")
 
@@ -205,10 +176,8 @@ func _check_pause_screen(stack: GSScreenStack) -> void:
 	empty.free()
 
 
-## The node a settings screen's panel is parented to.
-##
-## A helper rather than a path, so the check reads as "the panel is inside a scroll" rather
-## than as a string that silently stops matching when the tree changes shape.
+## The node a settings screen's panel is parented to. A helper rather than a path, so the check reads "the panel is inside a scroll"
+## and does not silently stop matching when the tree changes shape.
 func panel_parent_of(screen: GSSettingsScreen) -> Node:
 	return screen.panel.get_parent() if screen.panel != null else null
 
@@ -345,14 +314,9 @@ func _check_bindings_saved(panel: GSBindingsPanel) -> void:
 
 
 func _check_bindings_sorted() -> GSBindingsPanel:
-	# SORTED AS STRINGS, AND THE LABEL DROPS THE PREFIX.
-	#
-	# `Array.sort()` on a `StringName` compares interned POINTERS, so this method's own
-	# "sorted" was whatever order the names happened to be created in -- and unstable
-	# between builds, since it depends on which script interned each name first. It is the
-	# same trap that gave two peers two different wire ids for one message type in GameSpice Net.
-	# A rendered frame of game-fatal-contact's rebinder is what showed it; nothing about the
-	# CONTENTS of the array could.
+	# SORTED AS STRINGS, AND THE LABEL DROPS THE PREFIX. `Array.sort()` on a `StringName` compares interned pointers, so "sorted" was creation order and
+	# unstable between builds (the trap that gave two peers different wire ids in GameSpice Net). Only a rendered frame of game-fatal-contact's rebinder
+	# showed it; nothing about the array's contents could.
 	InputMap.add_action("probe_zulu")
 	InputMap.add_action("probe_alpha")
 	InputMap.add_action("probe_mike")
@@ -393,10 +357,8 @@ func _check_bindings_sorted() -> GSBindingsPanel:
 
 
 func _check_bindings_prefixes(sorted_panel: GSBindingsPanel) -> void:
-	# [b]A game's bindable actions are not all in one namespace.[/b] A first-person game's
-	# movement is `gs_fps_*` and its chat key is its own `<game>_chat`; a panel filtered on
-	# one prefix showed one of those and silently dropped the other, which is an action a
-	# player cannot discover on any screen.
+	# [b]A game's bindable actions are not all in one namespace[/b]: a first-person game's movement is `gs_fps_*` and its chat key is `<game>_chat`;
+	# a panel filtered on one prefix silently dropped the other, an action a player could not discover on any screen.
 	InputMap.add_action("other_chat")
 
 	var two_panel := GSBindingsPanel.new()
@@ -432,7 +394,7 @@ func _check_bindings_prefixes(sorted_panel: GSBindingsPanel) -> void:
 	InputMap.erase_action("other_chat")
 
 
-# --- The binding codec -----------------------------------------------------
+# The binding codec
 
 func _test_input_binding() -> void:
 	print("")

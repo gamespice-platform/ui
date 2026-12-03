@@ -1,12 +1,8 @@
 class_name GSUiGamespice
 extends RefCounted
 
-## Gamespice's look, opt-in: the platform's tokens and the few styleboxes a palette cannot
-## express (the glass card, the primary button's glow, the focus ring), so the web shell,
-## GameSpice Menu and a game's server list share one copy instead of three that nearly agree.
-## The values are the site's own (globals.css and brand.md, hue 14). Dark only: the site's
-## game stage is dark in both of its themes.
-##
+## Gamespice's look, opt-in: the platform's tokens plus the few styleboxes a palette cannot express (glass card, primary glow, focus ring),
+## shared by the web shell, GameSpice Menu and a game's server list. Values are the site's own (globals.css, brand.md, hue 14); dark only.
 ## Nothing uses it unless asked: [method GSUiTheme.dark] stays the default.
 
 # No log channel: values and styleboxes, nothing that can fail.
@@ -293,12 +289,9 @@ static func row_button(button: Button, selected: bool) -> void:
 	button.add_theme_color_override("font_pressed_color", INK)
 
 
-## How much to scale the canvas so a card of [param card] canvas pixels reads at
-## [param text_scale] times the desktop's size on a window of [param window] physical pixels
-## at [param dpr] device pixels per CSS pixel, with the project's canvas [param base] and the
-## canvas grown to the window's shape. Never below 1 (a big desktop window keeps the layout
-## it was drawn for) and never so far that the card and [param margin] stop fitting. Pure,
-## so a suite can ask it about a phone without one.
+## The canvas scale at which a card of [param card] pixels reads at [param text_scale] times the desktop size on a [param window] at [param dpr],
+## given the canvas [param base] and its window-shaped growth. Never below 1, never so far the card and [param margin] stop fitting.
+## Pure, so a suite can ask it about a phone.
 static func fit_factor(window: Vector2, dpr: float, base: Vector2, card: Vector2, margin: float, text_scale: float) -> float:
 	if window.x <= 0.0 or window.y <= 0.0 or base.x <= 0.0 or base.y <= 0.0:
 		return 1.0

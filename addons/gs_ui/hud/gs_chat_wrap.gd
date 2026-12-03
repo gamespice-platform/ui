@@ -1,12 +1,8 @@
 class_name GSChatWrap
 extends RefCounted
 
-## Word wrap for [GSChatWindow]: one line of coloured fragments in, rows that fit out.
-##
-## Words keep the colour of the fragment they came from, so a wrap inside what somebody
-## said does not take the speaker's colour with it. A word wider than the box (a long URL,
-## a held key) is broken by character so it stays inside the panel; no length limit applies.
-## Falls back to the line as given when there is no font or no width to measure against.
+## Word wrap for [GSChatWindow]: one line of coloured fragments in, rows that fit out. Words keep their fragment's colour; a word wider
+## than the box (a long URL) is broken by character. Falls back to the line as given with no font or no width.
 
 
 static func wrap(parts: Array, font: Font, font_size: int, limit: float) -> Array:

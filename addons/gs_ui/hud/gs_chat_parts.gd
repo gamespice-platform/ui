@@ -1,14 +1,9 @@
 class_name GSChatParts
 extends RefCounted
 
-## The nodes inside a [GSChatWindow], and the two views it draws them with. Kept out of the
-## window so the window is the behaviour and this is the construction.
-##
-## [b]Every offset is set, and all four of them AFTER the anchors.[/b] Assigning
-## `anchor_right` RECOMPUTES the offsets to preserve the control's current rectangle, and a
-## control built in code has no rectangle yet, so `anchor_right = 1.0` on a fresh Control
-## sets `offset_right` to minus the parent's width and the thing stays nought pixels wide.
-## It then draws nothing while every property about it reads correctly.
+## The nodes inside a [GSChatWindow] and the two views it draws them with, so the window is behaviour and this is construction.
+## [b]Set every offset, all four AFTER the anchors:[/b] assigning `anchor_right` recomputes offsets from the current (empty) rectangle, so a
+## fresh Control stays nought pixels wide and draws nothing while every property reads correctly.
 
 const SELF_MUTE_SERVICE := &"gs_self_mute"
 const SELF_MUTE_SCRIPT := "res://addons/gs_chat/runtime/gs_chat_self_mute.gd"
@@ -61,11 +56,8 @@ static func make_entry_row(window: GSChatWindow) -> Dictionary:
 	return {"row": row, "prompt": prompt, "entry": entry}
 
 
-## Fills [param view] with the window of [param rows] the scroll position says.
-##
-## [b]Rebuilt, not shifted.[/b] A view of twelve rows is twelve `add_line` calls, which is
-## nothing next to a frame, and a view built from the history every time cannot drift out
-## of step with it.
+## Fills [param view] with the window of [param rows] the scroll position says. [b]Rebuilt, not shifted[/b]: twelve `add_line` calls cost
+## nothing next to a frame, and a view built from the history each time cannot drift out of step with it.
 static func show_history(window: GSChatWindow, view: GSFeedView, rows: Array, scroll: int) -> void:
 	var end := rows.size() - scroll
 	var start := maxi(0, end - window.history_lines)

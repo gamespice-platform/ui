@@ -1,17 +1,9 @@
 class_name GSGameHud
 extends CanvasLayer
 
-## The round HUD skeleton the Zee games each built by hand (API 29): a full-rect [member _root]
-## under the CanvasLayer, an administrator's [code]blind[/code] over the world, a spectator
-## line, a shouted line that times out, the Escape menu's theme followed, and the small
-## builders (labels, covers, bars, the dot crosshair). A game extends it, builds its own
-## pieces under [member _root] and overrides the hooks: [method _hud_theme] (its accent),
-## [method is_blind] (its player's flag). Its [code]_process[/code] calls
-## [method present_blind] and [method tick_shout].
-##
-## [b]Nothing here builds a string or allocates per frame.[/b] The blind fade stops writing
-## once settled, and [method changed] lets a game format a line only when the numbers in it
-## move: [code]if changed(FIELD, a * 1000 + b): _field.text = "%d · %d" % [a, b][/code].
+## The round HUD skeleton the Zee games each built by hand (API 29): a full-rect [member _root] under the CanvasLayer, an admin's [code]blind[/code],
+## a spectator line, a timed shout, the Escape menu theme and small builders. A game extends it and overrides [method _hud_theme] and [method is_blind];
+## its [code]_process[/code] calls [method present_blind] and [method tick_shout]. Nothing builds a string or allocates per frame: [method changed] gates formatting.
 
 ## Seconds the blind takes to fade fully in or out.
 const BLIND_FADE_SEC := 0.25
