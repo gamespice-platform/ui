@@ -59,19 +59,25 @@ var _since_streak: float = 99.0
 var _shown: float = 1.0
 var _shown_armour: float = 0.0
 var _primed := false
+var _pill_box: StyleBoxFlat = null
 
 
 ## Hands over what to draw. A redraw only on a change.
 func show_vitals(p_health: float, p_max: float, p_armour: float = 0.0, p_max_armour: float = 100.0, p_bonus: float = 0.0) -> void:
-	if (is_equal_approx(p_health, health) and is_equal_approx(p_max, max_health)
-			and is_equal_approx(p_armour, armour) and is_equal_approx(p_max_armour, max_armour)
-			and is_equal_approx(p_bonus, bonus) and _primed):
+	# Compared as stored (clamped): a maximum of 0 (no armour) stored as 0.001 never equalled the next frame's 0 and
+	# redrew the whole piece every frame.
+	var max_h := maxf(p_max, 0.001)
+	var max_a := maxf(p_max_armour, 0.001)
+	var extra := maxf(p_bonus, 0.0)
+	if (is_equal_approx(p_health, health) and is_equal_approx(max_h, max_health)
+			and is_equal_approx(p_armour, armour) and is_equal_approx(max_a, max_armour)
+			and is_equal_approx(extra, bonus) and _primed):
 		return
 	health = p_health
-	max_health = maxf(p_max, 0.001)
+	max_health = max_h
 	armour = p_armour
-	max_armour = maxf(p_max_armour, 0.001)
-	bonus = maxf(p_bonus, 0.0)
+	max_armour = max_a
+	bonus = extra
 	if not _primed:
 		_shown = fraction()
 		_shown_armour = armour_fraction()
@@ -191,12 +197,22 @@ func footprint() -> Rect2:
 func _pill(rect: Rect2, c: Color, edge: Color = Color(0, 0, 0, 0)) -> void:
 	if rect.size.x <= 0.5:
 		return
-	var box := StyleBoxFlat.new()
-	box.bg_color = c
-	box.set_corner_radius_all(int(minf(rect.size.y * 0.5, rect.size.x * 0.5)))
-	if edge.a > 0.0:
+	# One box per piece, rewritten per pill: draw_style_box copies what it needs into the canvas item, so a redraw
+	# allocates nothing. Each field is written only when it differs (every write re-emits `changed`).
+	var box := _pill_box
+	if box == null:
+		box = StyleBoxFlat.new()
+		_pill_box = box
+	if box.bg_color != c:
+		box.bg_color = c
+	var radius := int(minf(rect.size.y * 0.5, rect.size.x * 0.5))
+	if box.corner_radius_top_left != radius:
+		box.set_corner_radius_all(radius)
+	var width := 1 if edge.a > 0.0 else 0
+	if width > 0 and box.border_color != edge:
 		box.border_color = edge
-		box.set_border_width_all(1)
+	if box.border_width_top != width:
+		box.set_border_width_all(width)
 	draw_style_box(box, rect)
 
 

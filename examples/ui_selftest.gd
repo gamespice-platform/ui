@@ -53,7 +53,7 @@ func _run() -> void:
 	await _test_pointer_recapture()
 	_test_hud_piece()
 	_test_hud_fit()
-	_test_vitals()
+	await _test_vitals()
 	_test_ammo_counter()
 	_test_score_strip()
 	_test_hit_marker()
@@ -420,6 +420,24 @@ func _test_vitals() -> void:
 	v.show_status("")
 	_check(v.number_text() == "50", "and clearing it brings the number back")
 	_check(int(v.describe().get("health", -1)) == 50, "describe() reports the health")
+
+	# A body with no armour (a maximum of 0) handed over every frame: stored clamped, it once never matched and redrew
+	# the whole piece each frame.
+	v.show_vitals(100.0, 100.0, 0.0, 0.0)
+	v.advance(10.0)
+	await get_tree().process_frame
+	var draws: Array[int] = [0]
+	v.draw.connect(func() -> void: draws[0] += 1)
+	v.show_vitals(100.0, 100.0, 0.0, 0.0)
+	v.advance(0.016)
+	await get_tree().process_frame
+	v.show_vitals(100.0, 100.0, 0.0, 0.0)
+	await get_tree().process_frame
+	_check(draws[0] == 0, "the same values with no armour do not redraw", "%d draws" % draws[0])
+	v.show_vitals(90.0, 100.0, 0.0, 0.0)
+	v.advance(10.0)
+	await get_tree().process_frame
+	_check(draws[0] > 0, "a changed value still redraws")
 	v.queue_free()
 	_done()
 
