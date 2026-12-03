@@ -36,12 +36,7 @@ func _process(delta: float) -> void:
 		_spent = 0
 		_draws = 0
 	if round_no > _rounds:
-		_skip.sort()
-		_redraw.sort()
-		_draw_us.sort()
-		print("STRIP_BENCH skip_us_per_frame=%.2f redraw_us_per_frame=%.2f draw_us=%.2f" % [_skip[_skip.size() / 2],
-			_redraw[_redraw.size() / 2], _draw_us[_draw_us.size() / 2]])
-		get_tree().quit()
+		_finish()
 		return
 	_frame += 1
 	var t0 := Time.get_ticks_usec()
@@ -50,6 +45,16 @@ func _process(delta: float) -> void:
 	if round_no % 2 == 1:
 		queue_redraw()
 	_spent += Time.get_ticks_usec() - t0
+
+
+func _finish() -> void:
+	_skip.sort()
+	_redraw.sort()
+	_draw_us.sort()
+	print("STRIP_BENCH skip_us_per_frame=", snappedf(_skip[_skip.size() / 2], 0.01),
+		" redraw_us_per_frame=", snappedf(_redraw[_redraw.size() / 2], 0.01),
+		" draw_us=", snappedf(_draw_us[_draw_us.size() / 2], 0.01))
+	get_tree().quit()
 
 
 func _draw() -> void:
