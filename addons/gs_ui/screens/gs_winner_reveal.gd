@@ -220,13 +220,28 @@ func _pose() -> void:
 
 
 ## Podium: second left, first centre, third right; third rises first.
+## Where the podium is centred: the middle of the screen, or left of it when a ballot (a visible node in
+## the `gs_hud_cover` group, drawn by a shell this does not own) is on the right and would cover third place.
+func _podium_centre(size: Vector2, right_reach: float) -> float:
+	var centre := size.x * 0.5
+	if not is_inside_tree():
+		return centre
+	var limit := size.x
+	for n: Node in get_tree().get_nodes_in_group(&"gs_hud_cover"):
+		var c := n as Control
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().position.x > centre:
+			limit = minf(limit, c.get_global_rect().position.x)
+	return minf(centre, limit - right_reach - 12.0) if limit < size.x else centre
+
+
 func _pose_places(size: Vector2, unit: float, col_w: float) -> void:
 	var gap := col_w * 0.12
+	var centre := _podium_centre(size, col_w + gap)
 	for i in places.size():
 		var place := places[i]
 		var start: float = PODIUM_STARTS[i]
 		var height: float = size.y * PODIUM_HEIGHTS[i]
-		var x: float = size.x * 0.5 + col_w * PODIUM_COLS[i] + gap * PODIUM_GAPS[i]
+		var x: float = centre + col_w * PODIUM_COLS[i] + gap * PODIUM_GAPS[i]
 		var rise := _phase(start, 0.6)
 		var h: float = height * (_ease_back(rise) if rise > 0.0 else 0.0)
 		var col: ColorRect = place["column"]

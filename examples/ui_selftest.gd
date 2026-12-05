@@ -13,7 +13,7 @@ extends "selftest/winner_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 541
+const CHECKS := 542
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -222,6 +222,16 @@ func _test_winner_reveal() -> void:
 	_check(base > 600.0 and fit_w <= 600.0 and fs < 64 and r._fit_font(probe, 8, 600.0) == 8,
 		"a long winner name is shrunk to its label instead of cut off, a short one is left (%d: %.0f of 600)" % [fs, fit_w])
 	probe.free()
+	var cover := Control.new()
+	cover.add_to_group(&"gs_hud_cover")
+	cover.position = Vector2(30, 0)
+	cover.size = Vector2(30, 30)
+	add_child(cover)
+	var clear_x: float = r._podium_centre(Vector2(64, 64), 10.0)
+	cover.position = Vector2(40, 0)
+	_check(clear_x == 32.0 and r._podium_centre(Vector2(64, 64), 10.0) < 32.0,
+		"a ballot on the right moves the podium left of it, and one off to the side leaves it centred")
+	cover.free()
 	r.free()
 	_done()
 
