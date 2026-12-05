@@ -1,4 +1,4 @@
-extends "selftest/settings_binding_checks.gd"
+extends "selftest/winner_checks.gd"
 
 ## Exercises everything in gs-ui, offline and headless.
 ##
@@ -13,13 +13,13 @@ extends "selftest/settings_binding_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 537
+const CHECKS := 540
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
 ## bailed out early after a failed guard is counted as not finished on purpose. The CHECKS
 ## total is the other half — see docs/testing.md.
-const SECTIONS := 36
+const SECTIONS := 37
 
 
 func _ready() -> void:
@@ -63,6 +63,7 @@ func _run() -> void:
 	_test_icon_plate_and_status_lines()
 	_test_loadout_bar()
 	_test_winner_reveal()
+	_test_winner_avatars()
 	_test_icon_set()
 	_test_icon_style()
 	await _test_settings_screen()

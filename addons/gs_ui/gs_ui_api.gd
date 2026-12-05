@@ -49,5 +49,6 @@ extends RefCounted
 # 28: GSLoadoutBar slots take a "glyph" (&"medkit", &"pills"; GSLoadoutGlyphs); weight readout on a plate, pale icon wells.
 # 29: GSGameHud, the round HUD skeleton (screen root, blind, shout, spectator line, menu theme, dot crosshair,
 #     fade() and changed() so a line is formatted only when its numbers move).
-const LEVEL := 29
+# 30: GSWinnerReveal entries take an "avatar" Texture2D, stood over that place on the podium.
+const LEVEL := 30
 const OLDEST := 1

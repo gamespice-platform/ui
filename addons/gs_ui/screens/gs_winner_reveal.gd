@@ -12,6 +12,8 @@ const PODIUM_HEIGHTS: Array[float] = [0.3, 0.22, 0.16]
 const PODIUM_COLS: Array[float] = [-0.5, -1.5, 0.5]
 const PODIUM_GAPS: Array[float] = [0.0, -1.0, 1.0]
 const PODIUM_STARTS: Array[float] = [1.6, 1.4, 1.2]
+const PLACE_NODES: Array[String] = ["column", "rank", "name", "score"]
+const PLACE_LABELS: Array[String] = ["name", "score"]
 
 ## The reveal is over (its time ran out, or [param skipped]).
 signal finished(skipped: bool)
@@ -43,7 +45,7 @@ var stripe: ColorRect = null
 var hint_label: Label = null
 var skip_button: Button = null
 var confetti: CPUParticles2D = null
-## One per podium place: {column: ColorRect, rank: Label, name: Label, score: Label, height: float}.
+## One per podium place: {column: ColorRect, rank: Label, name: Label, score: Label, avatar: TextureRect}.
 var places: Array[Dictionary] = []
 
 var _t: float = -1.0
@@ -68,7 +70,8 @@ func elapsed() -> float:
 	return _t
 
 
-## Shows [param entries] (best first: `name`, optional `score` text and `colour`). [param options]:
+## Shows [param entries] (best first: `name`, optional `score` text, `colour` and `avatar`, a Texture2D drawn over
+## that place's name; a place without one shows no picture). [param options]:
 ## `title` (default "WINNER"), `subtitle` (default the winner's score), `hint`.
 func present(entries: Array, options: Dictionary = {}) -> GSResult:
 	if entries.is_empty() or not (entries[0] is Dictionary):
@@ -84,19 +87,31 @@ func present(entries: Array, options: Dictionary = {}) -> GSResult:
 	hint_label.text = String(options.get("hint", "Press Esc to skip"))
 	stripe.color = theme.highlight
 	for i in places.size():
-		var place: Dictionary = places[i]
-		var shown := i < entries.size() and entries[i] is Dictionary
-		for key: String in ["column", "rank", "name", "score"]:
-			(place[key] as CanvasItem).visible = shown
-		if shown:
-			(place["name"] as Label).text = String(entries[i].get("name", ""))
-			(place["score"] as Label).text = String(entries[i].get("score", ""))
+		_fill_place(i, entries[i] if i < entries.size() else null)
 	_t = 0.0
 	_burst = false
 	visible = true
 	_pose()
 	GSLog.debug(CHANNEL, "winner reveal", {"winner": name_label.text, "places": mini(entries.size(), 3)})
 	return GSResult.success()
+
+
+## Podium place [param i] from [param source], its entry; anything but a Dictionary hides it, picture and all.
+func _fill_place(i: int, source: Variant) -> void:
+	var place := places[i]
+	var shown := source is Dictionary
+	var entry := {}  # perf-lint: allow alloc (once per present, not per frame)
+	if shown:
+		entry = source
+	for key: String in PLACE_NODES:
+		(place[key] as CanvasItem).visible = shown
+	var pic: TextureRect = place["avatar"]
+	var avatar: Variant = entry.get("avatar")
+	pic.texture = avatar as Texture2D if avatar is Texture2D else null
+	pic.visible = pic.texture != null
+	if shown:
+		(place["name"] as Label).text = String(entry.get("name", ""))
+		(place["score"] as Label).text = String(entry.get("score", ""))
 
 
 func skip() -> void:
@@ -179,11 +194,24 @@ func _pose() -> void:
 	subtitle_label.position = Vector2(0, stripe.position.y + 12 * unit)
 	subtitle_label.modulate.a = _phase(1.1, 0.4)
 
-	# Podium: second left, first centre, third right; third rises first.
 	var col_w := minf(size.x * 0.17, 260 * unit)
+	_pose_places(size, unit, col_w)
+
+	hint_label.add_theme_font_size_override("font_size", int(15 * unit))
+	hint_label.size = Vector2(size.x * 0.4, 32 * unit)
+	hint_label.position = Vector2(size.x - 104 * unit - hint_label.size.x, size.y - 44 * unit)
+	skip_button.position = Vector2(size.x - 92 * unit, size.y - 44 * unit)
+	skip_button.size = Vector2(76 * unit, 32 * unit)
+	skip_button.add_theme_font_size_override("font_size", int(15 * unit))
+
+	_pose_confetti(size, unit, col_w)
+
+
+## Podium: second left, first centre, third right; third rises first.
+func _pose_places(size: Vector2, unit: float, col_w: float) -> void:
 	var gap := col_w * 0.12
 	for i in places.size():
-		var place: Dictionary = places[i]
+		var place := places[i]
 		var start: float = PODIUM_STARTS[i]
 		var height: float = size.y * PODIUM_HEIGHTS[i]
 		var x: float = size.x * 0.5 + col_w * PODIUM_COLS[i] + gap * PODIUM_GAPS[i]
@@ -200,21 +228,22 @@ func _pose() -> void:
 		rank.position = Vector2(x, size.y - h + 8 * unit)
 		rank.modulate.a = rise
 		var label_in := _phase(start + 0.45, 0.35)
-		for key: String in ["name", "score"]:
+		for key: String in PLACE_LABELS:
 			var l: Label = place[key]
 			l.add_theme_font_size_override("font_size", int((24 if key == "name" else 17) * unit))
 			l.size = Vector2(col_w + gap * 2.0, 32 * unit)
 			l.modulate.a = label_in
 		(place["name"] as Label).position = Vector2(x - gap, size.y - height - 62 * unit)
 		(place["score"] as Label).position = Vector2(x - gap, size.y - height - 34 * unit)
+		# The player stands on their place: the picture sits over the name and comes in with the name.
+		var pic: TextureRect = place["avatar"]
+		var side := minf(col_w * 0.8, 140 * unit)
+		pic.size = Vector2(side, side)
+		pic.position = Vector2(x + (col_w - side) * 0.5, size.y - height - 66 * unit - side)
+		pic.modulate.a = label_in
 
-	hint_label.add_theme_font_size_override("font_size", int(15 * unit))
-	hint_label.size = Vector2(size.x * 0.4, 32 * unit)
-	hint_label.position = Vector2(size.x - 104 * unit - hint_label.size.x, size.y - 44 * unit)
-	skip_button.position = Vector2(size.x - 92 * unit, size.y - 44 * unit)
-	skip_button.size = Vector2(76 * unit, 32 * unit)
-	skip_button.add_theme_font_size_override("font_size", int(15 * unit))
 
+func _pose_confetti(size: Vector2, unit: float, col_w: float) -> void:
 	if not reduced_motion and not _burst and _t >= 1.6 + 0.3:
 		_burst = true
 		confetti.position = Vector2(size.x * 0.5, size.y * 0.55)
@@ -263,7 +292,14 @@ func _build() -> void:
 		name_l.clip_text = true
 		var score_l := _label()
 		score_l.add_theme_color_override("font_color", theme.text_dim)
-		places.append({"column": col, "rank": rank, "name": name_l, "score": score_l})
+		var pic := TextureRect.new()
+		pic.name = "Avatar%d" % (i + 1)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.visible = false
+		root.add_child(pic)
+		places.append({"column": col, "rank": rank, "name": name_l, "score": score_l, "avatar": pic})
 
 	confetti = CPUParticles2D.new()
 	confetti.emitting = false
