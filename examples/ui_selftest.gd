@@ -13,7 +13,7 @@ extends "selftest/winner_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 540
+const CHECKS := 541
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -212,6 +212,16 @@ func _test_winner_reveal() -> void:
 	var _still := r.present(entries)
 	_check(r.name_label.visible_ratio == 1.0 and (r.places[0]["column"] as Control).size.y > 0.0 and r.title_label.scale == Vector2.ONE,
 		"reduced motion: the final frame from the first, nothing to wait for")
+	# The headless viewport is 64 px, so the poses are too small to say anything: fit at a real size.
+	var long_name := "Pxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+	var probe := Label.new()
+	probe.text = long_name
+	var base := probe.get_theme_font("font").get_string_size(long_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+	var fs := r._fit_font(probe, 64, 600.0)
+	var fit_w := probe.get_theme_font("font").get_string_size(long_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_check(base > 600.0 and fit_w <= 600.0 and fs < 64 and r._fit_font(probe, 8, 600.0) == 8,
+		"a long winner name is shrunk to its label instead of cut off, a short one is left (%d: %.0f of 600)" % [fs, fit_w])
+	probe.free()
 	r.free()
 	_done()
 

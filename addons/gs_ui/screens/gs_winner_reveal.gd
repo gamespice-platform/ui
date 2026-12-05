@@ -164,6 +164,18 @@ static func _ease_back(x: float) -> float:
 	return 1.0 + (c + 1.0) * pow(x - 1.0, 3.0) + c * pow(x - 1.0, 2.0)
 
 
+## The largest font size, at most `base`, at which the label's text is `width` wide or less. It never goes
+## under 40% of `base`, so a very long name still clips instead of becoming unreadable.
+func _fit_font(label: Label, base: int, width: float) -> int:
+	var font := label.get_theme_font("font")
+	if font == null or label.text.is_empty():
+		return base
+	var need := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, base).x
+	if need <= width or need <= 0.0:
+		return base
+	return maxi(int(base * 0.4), int(floor(base * width / need)))
+
+
 func _pose() -> void:
 	var size := root.get_viewport_rect().size if root.is_inside_tree() else Vector2(1280, 720)
 	root.size = size
@@ -172,7 +184,7 @@ func _pose() -> void:
 
 	var unit := size.y / 720.0
 	title_label.add_theme_font_size_override("font_size", int(34 * unit))
-	name_label.add_theme_font_size_override("font_size", int(64 * unit))
+	name_label.add_theme_font_size_override("font_size", _fit_font(name_label, int(64 * unit), size.x * 0.94))
 	subtitle_label.add_theme_font_size_override("font_size", int(22 * unit))
 
 	var t_in := _phase(0.15, 0.55)
@@ -230,8 +242,8 @@ func _pose_places(size: Vector2, unit: float, col_w: float) -> void:
 		var label_in := _phase(start + 0.45, 0.35)
 		for key: String in PLACE_LABELS:
 			var l: Label = place[key]
-			l.add_theme_font_size_override("font_size", int((24 if key == "name" else 17) * unit))
 			l.size = Vector2(col_w + gap * 2.0, 32 * unit)
+			l.add_theme_font_size_override("font_size", _fit_font(l, int((24 if key == "name" else 17) * unit), l.size.x))
 			l.modulate.a = label_in
 		(place["name"] as Label).position = Vector2(x - gap, size.y - height - 62 * unit)
 		(place["score"] as Label).position = Vector2(x - gap, size.y - height - 34 * unit)
