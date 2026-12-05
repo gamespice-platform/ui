@@ -38,6 +38,9 @@ signal finished(skipped: bool)
 
 var root: Control = null
 var backdrop: ColorRect = null
+## See [method _refresh_cover].
+var _cover_left := INF
+var _cover_timer: Timer = null
 var title_label: Label = null
 var name_label: Label = null
 var subtitle_label: Label = null
@@ -91,6 +94,8 @@ func present(entries: Array, options: Dictionary = {}) -> GSResult:
 	_t = 0.0
 	_burst = false
 	visible = true
+	_refresh_cover()
+	_cover_timer.start()
 	_pose()
 	GSLog.debug(CHANNEL, "winner reveal", {"winner": name_label.text, "places": mini(entries.size(), 3)})
 	return GSResult.success()
@@ -147,6 +152,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _end(skipped: bool) -> void:
 	_t = -1.0
 	visible = false
+	if _cover_timer != null:
+		_cover_timer.stop()
 	if confetti != null:
 		confetti.emitting = false
 	finished.emit(skipped)
@@ -220,18 +227,25 @@ func _pose() -> void:
 
 
 ## Podium: second left, first centre, third right; third rises first.
-## Where the podium is centred: the middle of the screen, or left of it when a ballot (a visible node in
-## the `gs_hud_cover` group, drawn by a shell this does not own) is on the right and would cover third place.
-func _podium_centre(size: Vector2, right_reach: float) -> float:
-	var centre := size.x * 0.5
-	if not is_inside_tree():
-		return centre
-	var limit := size.x
-	for n: Node in get_tree().get_nodes_in_group(&"gs_hud_cover"):
+## The left edge of the nearest visible node of the `gs_hud_cover` group right of the screen middle (a ballot
+## a shell draws on the right), or INF. Looked up when the reveal starts and a few times a second after,
+## not every frame: a ballot opens after the reveal does.
+func _refresh_cover() -> void:
+	_cover_left = INF
+	if not is_inside_tree() or root == null:
+		return
+	var centre := root.size.x * 0.5
+	var tree := get_tree()  # perf-lint: allow singleton_lookup a few times a second, not per frame
+	for n: Node in tree.get_nodes_in_group(&"gs_hud_cover"):  # perf-lint: allow node_lookup see above
 		var c := n as Control
 		if c != null and c.is_visible_in_tree() and c.get_global_rect().position.x > centre:
-			limit = minf(limit, c.get_global_rect().position.x)
-	return minf(centre, limit - right_reach - 12.0) if limit < size.x else centre
+			_cover_left = minf(_cover_left, c.get_global_rect().position.x)
+
+
+## Where the podium is centred: the middle of the screen, or left of it when a ballot would cover third place.
+func _podium_centre(size: Vector2, right_reach: float) -> float:
+	var centre := size.x * 0.5
+	return minf(centre, _cover_left - right_reach - 12.0) if _cover_left < size.x else centre
 
 
 func _pose_places(size: Vector2, unit: float, col_w: float) -> void:
@@ -295,6 +309,10 @@ func _label(align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 
 
 func _build() -> void:
+	_cover_timer = Timer.new()
+	_cover_timer.wait_time = 0.25
+	_cover_timer.timeout.connect(_refresh_cover)
+	add_child(_cover_timer)
 	if root != null:
 		return
 	var theme := palette if palette != null else GSUiTheme.dark()
