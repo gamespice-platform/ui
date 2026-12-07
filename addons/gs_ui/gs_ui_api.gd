@@ -50,5 +50,6 @@ extends RefCounted
 # 29: GSGameHud, the round HUD skeleton (screen root, blind, shout, spectator line, menu theme, dot crosshair,
 #     fade() and changed() so a line is formatted only when its numbers move).
 # 30: GSWinnerReveal entries take an "avatar" Texture2D, stood over that place on the podium.
-const LEVEL := 30
+# 31: GSWeaponIcons tags `scoped_bolt` (wooden) and `scoped_bolt_steel` (grey), the scoped bolt-action rifles.
+const LEVEL := 31
 const OLDEST := 1

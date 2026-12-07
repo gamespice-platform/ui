@@ -15,6 +15,8 @@ const TAGS := {
 	&"assault_rifle": Vector2i(4, 1), &"carbine": Vector2i(4, 4), &"bullpup": Vector2i(4, 6), &"battle_rifle": Vector2i(6, 5),
 	&"rifle": Vector2i(5, 3), &"marksman": Vector2i(5, 8), &"sniper": Vector2i(5, 9), &"energy_rifle": Vector2i(5, 11),
 	&"charge_rifle": Vector2i(4, 7), &"lmg": Vector2i(6, 8), &"launcher": Vector2i(7, 2),
+	# Scoped bolt-actions (level 31), wooden and grey: `sniper` and `marksman` are the modern green and the box-fed scoped rifle.
+	&"scoped_bolt": Vector2i(5, 5), &"scoped_bolt_steel": Vector2i(5, 7),
 }
 
 

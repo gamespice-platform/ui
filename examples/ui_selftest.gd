@@ -181,7 +181,7 @@ func _test_icon_set() -> void:
 	GSIconSet.pixel_perfect(canvas)
 	_check(canvas.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "pixel_perfect sets nearest filtering")
 	canvas.free()
-	_check(GSWeaponIcons.TAGS.size() == 30 and GSWeaponIcons.stock().texture_for(&"launcher") != null, "every stock tag is mapped")
+	_check(GSWeaponIcons.TAGS.size() == 32 and GSWeaponIcons.stock().texture_for(&"launcher") != null and GSWeaponIcons.stock().texture_for(&"scoped_bolt_steel") != null, "every stock tag is mapped")
 	_done()
 
 
