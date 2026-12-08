@@ -118,3 +118,15 @@ The itch.io page says CC0, and the author confirms in its comment thread that th
 ## Licence
 
 MIT licence, see [LICENSE](LICENSE). The only closed part of the [**GameSpice**](https://gamespice.net) platform is the web back end; you can use your own instead of GameSpice's.
+
+## Status: work in progress
+
+GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
+
+It is also a very large codebase: 94 public repositories in this organisation, many addons and many games built on them, and about 18,000 lines of code in this repo. That size is a big part of why things take time to finish and polish.
+
+- Works today: Screens, HUD and menus for a Godot 4 game, with no art assets.
+- Tested: headless suites `ui_selftest.tscn`, `form_selftest.tscn`.
+- In use: games in Zee's Games run it on live servers.
+- Not ready: the API is still moving; the latest tag is `v0.3.6` and any tag can still bring breaking changes.
+- Problems and plans: [issue tracker](https://github.com/gamespice-platform/ui/issues).
