@@ -4,12 +4,29 @@ Screens, HUD and menus for a Godot 4 game, with no art assets. A screen stack th
 
 A GameSpice addon, MIT licensed, built with Claude Code. Run `examples/ui_selftest.tscn` and `examples/form_selftest.tscn` headless to test it. Every game in [Zee's Games](https://zeesgames.com) draws its menus and HUD with it on live servers. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/ui/issues).
 
-## Install
+## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_ui/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable both in *Project > Project Settings > Plugins*.
 
+```bash
+git clone https://github.com/gamespice-platform/ui
+cp -r ui/addons/gs_ui your-project/addons/   # then enable the plugin (with core and input)
+```
+
 GameSpice Core and GameSpice Input are the dependencies (plus Profile). `GSInputBinding` forwards to Input's `GSInputText` and `GSInputMap` instead of keeping a second copy of the key-name and `InputMap` code; link `addons/gs_input` next to `addons/gs_core`.
+
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Screen stack: z-order, input blocking and mouse mode in one place (`GSScreenStack`) | Works |
+| Theme from a palette and a scale (`GSUiTheme`) | Works |
+| HUD widgets: stat bars, crosshair, ammo, hit markers, damage numbers, feed | Works |
+| Settings panel generated from a `GSConfig` | Works |
+| Rebinder with conflict detection (`GSBindingsPanel`) | Works |
+| Chat window, table view, ballot panel | Works |
+| Form kit | Works, see `docs/form.md` |
 
 ## Use
 
@@ -114,6 +131,15 @@ The one exception to "no art" is an optional weapon icon sheet. `GSIconSet` work
 | Weapon icon sheet (18 kB) | Jestan, [The Ultimate Weapons Pack](https://jestan.itch.io/weapons-pack) | CC0 1.0 |
 
 The itch.io page says CC0, and the author confirms in its comment thread that the licence file inside the zip is outdated. Details in `addons/gs_ui/icons/jestan/CREDITS.md`.
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md): index of the docs.
+- [`docs/screens.md`](docs/screens.md): screens, the stack and the panels.
+- [`docs/hud.md`](docs/hud.md): HUD widgets and the theme.
+- [`docs/form.md`](docs/form.md): the form kit.
+- [`docs/loadout-bar.md`](docs/loadout-bar.md): slots and layouts.
+- [`docs/testing.md`](docs/testing.md): testing an addon that draws.
 
 ## Status
 
