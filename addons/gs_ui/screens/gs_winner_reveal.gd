@@ -36,6 +36,9 @@ signal finished(skipped: bool)
 ## Podium colours for first, second and third.
 @export var medal_colours: Array[Color] = [Color(1.0, 0.8, 0.22), Color(0.78, 0.8, 0.86), Color(0.8, 0.52, 0.3)]
 
+## Metres of a place's "figure" its stage frames, feet to a little over the head (API 32).
+@export_range(0.5, 6.0, 0.1) var figure_height: float = 2.1
+
 var root: Control = null
 var backdrop: ColorRect = null
 ## See [method _refresh_cover].
@@ -48,7 +51,8 @@ var stripe: ColorRect = null
 var hint_label: Label = null
 var skip_button: Button = null
 var confetti: CPUParticles2D = null
-## One per podium place: {column: ColorRect, rank: Label, name: Label, score: Label, avatar: TextureRect}.
+## One per podium place: {column: ColorRect, rank: Label, name: Label, score: Label, avatar: TextureRect,
+## stage: SubViewport (its own world, built for the first figure), figure: Node3D or null}.
 var places: Array[Dictionary] = []
 
 var _t: float = -1.0
@@ -74,7 +78,10 @@ func elapsed() -> float:
 
 
 ## Shows [param entries] (best first: `name`, optional `score` text, `colour` and `avatar`, a Texture2D drawn over
-## that place's name; a place without one shows no picture). [param options]:
+## that place's name; a place without one shows no picture). A `figure` (API 32), a [Node3D] model standing at its
+## origin and facing -Z, is stood on the place instead, drawn in a small 3D stage of its own (camera and key light)
+## where the picture would be; the reveal owns it from then on and frees it at the next present or when it ends.
+## The game animates it (an idle, [method emote]). [param options]:
 ## `title` (default "WINNER"), `subtitle` (default the winner's score), `hint`.
 func present(entries: Array, options: Dictionary = {}) -> GSResult:
 	if entries.is_empty() or not (entries[0] is Dictionary):
@@ -112,11 +119,97 @@ func _fill_place(i: int, source: Variant) -> void:
 		(place[key] as CanvasItem).visible = shown
 	var pic: TextureRect = place["avatar"]
 	var avatar: Variant = entry.get("avatar")
-	pic.texture = avatar as Texture2D if avatar is Texture2D else null
+	_set_figure(place, entry.get("figure") as Node3D if entry.get("figure") is Node3D else null)
+	if place["figure"] != null:
+		pic.texture = (place["stage"] as SubViewport).get_texture()
+	else:
+		pic.texture = avatar as Texture2D if avatar is Texture2D else null
 	pic.visible = pic.texture != null
 	if shown:
 		(place["name"] as Label).text = String(entry.get("name", ""))
 		(place["score"] as Label).text = String(entry.get("score", ""))
+
+
+## Puts [param figure] (or nothing) on [param place]'s stage, freeing the one before; the stage renders only while it holds one.
+func _set_figure(place: Dictionary, figure: Node3D) -> void:  # perf-lint: allow untyped_array a place row of mixed values, as _make_place builds
+	var old: Node3D = place["figure"]
+	if old == figure:
+		return
+	if is_instance_valid(old):
+		old.queue_free()
+	place["figure"] = null
+	var stage: SubViewport = place["stage"]
+	if figure == null:
+		if stage != null:
+			stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	if stage == null:
+		stage = _make_stage(place)
+	if figure.get_parent() != null:
+		figure.get_parent().remove_child(figure)
+	figure.position = Vector3.ZERO
+	figure.rotation = Vector3.ZERO
+	stage.add_child(figure)
+	place["figure"] = figure
+	stage.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+
+
+## A transparent 3D stage for one figure: its own world, a camera at the figure's front (-Z) a little above the
+## waist, and a key light from that side; sized and framed in [method _pose_places]. Kept in [param place]'s `stage` and
+## `camera`.
+func _make_stage(place: Dictionary) -> SubViewport:  # perf-lint: allow untyped_array a place row, as _set_figure
+	var stage := SubViewport.new()
+	stage.name = "Stage"
+	stage.own_world_3d = true
+	stage.transparent_bg = true
+	stage.size = Vector2i(64, 96)
+	stage.positional_shadow_atlas_size = 0
+	stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.85, 0.87, 0.95)
+	env.environment.ambient_light_energy = 0.65
+	stage.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.name = "Key"
+	key.rotation_degrees = Vector3(-35.0, 155.0, 0.0)
+	key.light_energy = 1.15
+	stage.add_child(key)
+	var camera := Camera3D.new()
+	camera.name = "Camera"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 0.05
+	camera.far = 20.0
+	stage.add_child(camera)
+	camera.current = true
+	add_child(stage)
+	place["stage"] = stage
+	place["camera"] = camera
+	return stage
+
+
+## The figure standing on [param place] (0 first), or null.
+func figure_of(place: int) -> Node3D:
+	if place < 0 or place >= places.size():
+		return null
+	var figure: Node3D = places[place]["figure"]
+	return figure if is_instance_valid(figure) else null
+
+
+## Plays the emote [param id] on [param place]'s figure: its `play_action(id)` (GameSpice Player Char's people, the
+## emotes GameSpice User Avatar registers), else its `emote(id)`. False when there is no figure or it has neither.
+func emote(place: int, id: StringName) -> bool:
+	var figure := figure_of(place)
+	if figure == null:
+		return false
+	if figure.has_method(&"play_action"):  # perf-lint: allow dynamic_call once per emote press, duck typed over the avatar addons
+		return bool(figure.call(&"play_action", id))  # perf-lint: allow dynamic_call see above
+	if figure.has_method(&"emote"):  # perf-lint: allow dynamic_call see above
+		figure.call(&"emote", id)  # perf-lint: allow dynamic_call see above
+		return true
+	return false
 
 
 func skip() -> void:
@@ -152,6 +245,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _end(skipped: bool) -> void:
 	_t = -1.0
 	visible = false
+	for place in places:
+		_set_figure(place, null)
 	if _cover_timer != null:
 		_cover_timer.stop()
 	if confetti != null:
@@ -279,9 +374,26 @@ func _pose_places(size: Vector2, unit: float, col_w: float) -> void:
 		# The player stands on their place: the picture sits over the name and comes in with the name.
 		var pic: TextureRect = place["avatar"]
 		var side := minf(col_w * 0.8, 140 * unit)
+		pic.modulate.a = label_in
+		if place["figure"] != null:
+			# A whole person: as wide as the column, half again as tall, feet on the column's top as it rises.
+			pic.size = Vector2(col_w, col_w * 1.5)
+			pic.position = Vector2(x, size.y - h - pic.size.y)
+			_frame_stage(place["stage"], place["camera"], pic.size)
+			continue
 		pic.size = Vector2(side, side)
 		pic.position = Vector2(x + (col_w - side) * 0.5, size.y - height - 66 * unit - side)
-		pic.modulate.a = label_in
+
+
+## Sizes [param stage] to [param rect] pixels and frames [member figure_height] metres from the feet up, from the front.
+func _frame_stage(stage: SubViewport, camera: Camera3D, rect: Vector2) -> void:
+	var want := Vector2i(maxi(16, int(rect.x)), maxi(16, int(rect.y)))
+	if stage.size != want:
+		stage.size = want
+	camera.size = figure_height
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	var mid := Vector3(0.0, figure_height * 0.5, 0.0)
+	camera.look_at_from_position(mid + Vector3(0.0, 0.25, -6.0), mid)
 
 
 func _pose_confetti(size: Vector2, unit: float, col_w: float) -> void:
@@ -344,7 +456,8 @@ func _build() -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.visible = false
 		root.add_child(pic)
-		places.append({"column": col, "rank": rank, "name": name_l, "score": score_l, "avatar": pic})
+		places.append({"column": col, "rank": rank, "name": name_l, "score": score_l, "avatar": pic,
+			"stage": null, "camera": null, "figure": null})
 
 	confetti = CPUParticles2D.new()
 	confetti.emitting = false

@@ -13,13 +13,13 @@ extends "selftest/winner_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 542
+const CHECKS := 548
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
 ## bailed out early after a failed guard is counted as not finished on purpose. The CHECKS
 ## total is the other half — see docs/testing.md.
-const SECTIONS := 38
+const SECTIONS := 39
 
 
 func _ready() -> void:
@@ -64,6 +64,7 @@ func _run() -> void:
 	_test_loadout_bar()
 	_test_winner_reveal()
 	_test_winner_avatars()
+	_test_winner_figures()
 	_test_winner_fit()
 	_test_icon_set()
 	_test_icon_style()

@@ -51,5 +51,7 @@ extends RefCounted
 #     fade() and changed() so a line is formatted only when its numbers move).
 # 30: GSWinnerReveal entries take an "avatar" Texture2D, stood over that place on the podium.
 # 31: GSWeaponIcons tags `scoped_bolt` (wooden) and `scoped_bolt_steel` (grey), the scoped bolt-action rifles.
-const LEVEL := 31
+# 32: GSWinnerReveal entries take a "figure" (a Node3D model) stood on that place in a 3D stage of its own;
+#     figure_of(place), emote(place, id) (the figure's play_action, the emotes GameSpice User Avatar registers).
+const LEVEL := 32
 const OLDEST := 1

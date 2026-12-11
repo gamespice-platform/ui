@@ -25,6 +25,48 @@ func _test_winner_avatars() -> void:
 	_done()
 
 
+## A stand-in for a person: counts the emotes it was asked to play.
+class PodiumFigure extends Node3D:
+	var played: Array[StringName] = []
+	func play_action(id: StringName) -> bool:
+		played.append(id)
+		return true
+
+
+func _test_winner_figures() -> void:
+	_section("GSWinnerReveal: 3D figures stand on the podium places (API 32)")
+	var r := GSWinnerReveal.new()
+	r.auto_process = false
+	r.reduced_motion = true
+	add_child(r)
+	var first := PodiumFigure.new()
+	var face := ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGBA8))
+	var _shown := r.present([{"name": "Ada", "figure": first, "avatar": face}, {"name": "Bo", "avatar": face}])
+	var pic0: TextureRect = r.places[0]["avatar"]
+	var stage: SubViewport = r.places[0]["stage"]
+	_check(stage != null and first.get_parent() == stage and r.figure_of(0) == first and r.figure_of(1) == null
+		and pic0.visible and pic0.texture == stage.get_texture(),
+		"a place with a figure stands it in its own stage and draws that, not the picture")
+	_check(stage.own_world_3d and stage.transparent_bg and stage.get_node(^"Camera") is Camera3D
+		and stage.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE,
+		"the stage is a world of its own with a camera, drawn while it holds a figure")
+	var col0: Control = r.places[0]["column"]
+	_check(absf(pic0.position.y + pic0.size.y - col0.position.y) < 1.0 and pic0.size.y > pic0.size.x
+		and absf(pic0.position.x - col0.position.x) < 1.0,
+		"the figure's frame stands on its column's top, as wide as it and taller than wide")
+	_check(r.emote(0, &"wave") and first.played.size() == 1 and first.played[0] == &"wave" and not r.emote(1, &"wave") and not r.emote(5, &"wave"),
+		"emote plays on the place's figure; a place without one, or no place, says no")
+	var second := PodiumFigure.new()
+	_shown = r.present([{"name": "Ada", "figure": second}])
+	_check(r.figure_of(0) == second and first.is_queued_for_deletion(), "presenting again frees the figure before")
+	r.skip()
+	_check(r.figure_of(0) == null and second.is_queued_for_deletion()
+		and stage.render_target_update_mode == SubViewport.UPDATE_DISABLED,
+		"ending the reveal frees its figures and stops the stage drawing")
+	r.free()
+	_done()
+
+
 func _test_winner_fit() -> void:
 	_section("GSWinnerReveal: long names fit, the podium makes room for a ballot")
 	var r := GSWinnerReveal.new()
