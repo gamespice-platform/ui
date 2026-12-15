@@ -13,7 +13,7 @@ extends "selftest/winner_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 548
+const CHECKS := 549
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -145,6 +145,7 @@ func _test_icon_set() -> void:
 	var set := GSWeaponIcons.stock()
 	var pistol := set.texture_for(&"pistol") as AtlasTexture
 	_check(pistol != null and pistol.region.size.x > 0.0 and pistol.region.size.x <= 48.0, "a stock tag is a trimmed sprite")
+	_check(pistol != null and pistol.region.size.x / pistol.region.size.y < 1.6, "the pistol sprite is a compact handgun, not the long-barrelled machine pistol cell")
 	_check(set.texture_for(&"nonsense") == null and not set.has_icon(&"nonsense"), "an unknown id has no icon, so the caller draws the name")
 	_check(set.texture_for(&"zz", &"shotgun") != null, "an unknown id falls back to its type tag")
 	set.alias(&"sidearm", &"revolver")
