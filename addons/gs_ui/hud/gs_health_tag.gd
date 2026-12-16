@@ -112,6 +112,10 @@ func _init() -> void:
 	# Read the right way round from every camera, not mirrored from one behind the camera face() turned it to.
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.alpha_cut = Label3D.ALPHA_CUT_DISABLED
+	# The glyphs are tiny and sit at the head: the depth test cut them against the body and the bar behind them at range (a name read
+	# half-eaten at 2.4 m). Drawn over, after the bar (render_priority 1).
+	_label.no_depth_test = true
+	_label.render_priority = 2
 	_label.position = Vector3(0.0, BAR_SIZE.y * 0.5 + 0.17, 0.001)
 	add_child(_label)
 
