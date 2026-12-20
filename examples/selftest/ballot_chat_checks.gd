@@ -514,6 +514,7 @@ func _chat_window_wrap() -> void:
 	for row in early.feed().lines():
 		for part in (row["parts"] as Array):
 			joined += str((part as Dictionary).get("text", ""))
+		joined += " "  # rows break at a space, which the wrap drops
 	_check(
 		joined.contains("the ordinary case rather than the extreme one"),
 		"wrapping keeps every word, rather than truncating the end"

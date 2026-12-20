@@ -75,7 +75,7 @@ func _draw() -> void:
 		return
 	var box := footprint()
 	if show_plate:
-		ink_plate(box, Color(0, 0, 0, -1), 7)
+		ink_plate(box, Color(0, 0, 0, -1), plate_corner(7))
 	var y := row_height * 0.5 + float(font_size) * 0.38
 	var pad := 8.0 if show_plate else 0.0
 	for r in rows:

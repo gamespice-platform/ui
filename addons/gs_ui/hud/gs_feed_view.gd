@@ -63,7 +63,7 @@ signal line_expired(line: Dictionary)
 
 ## What the outline is drawn in. Black at most of the way opaque, like every other outline
 ## in this family.
-@export var outline_colour: Color = Color(0.0, 0.0, 0.0, 0.85)
+@export var outline_colour: Color = Color(0, 0, 0, 0)
 
 @export_group("Fade")
 
@@ -123,7 +123,7 @@ func add_kill(
 
 	parts.append({
 		"text": "[%s]%s" % [cause, "!" if headshot else ""],
-		"colour": Color(0.75, 0.77, 0.80),
+		"colour": Color(0.75, 0.77, 0.80, 0.0),
 	})
 	parts.append({"text": "  ", "colour": Color.TRANSPARENT})
 	parts.append({"text": victim_name, "colour": victim_colour})
@@ -246,13 +246,13 @@ func _draw() -> void:
 			if text == "":
 				continue
 
-			var colour: Color = fragment.get("colour", Color.WHITE)
+			var colour: Color = GSHudPiece.themed(self, fragment.get("colour", Color(0, 0, 0, 0)), &"text")
 			colour.a *= alpha
 
 			if outline_size > 0:
 				# BEFORE the glyph, because an outline is drawn behind it — and with the
 				# line's own alpha, or a fading line leaves its outline hanging in the air.
-				var edge := outline_colour
+				var edge := GSHudPiece.themed(self, outline_colour, &"ink")
 				edge.a *= alpha
 
 				draw_string_outline(

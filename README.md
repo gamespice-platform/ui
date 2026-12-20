@@ -93,6 +93,34 @@ add_child(chat)
 
 Connect `opened` and `closed` to whatever suspends your controller. A focused `LineEdit` keeps keys out of `_unhandled_input` but not out of `Input.is_action_pressed`, so without it typing "sw" walks the player backwards. Long lines wrap at word boundaries, and `max_lines` counts drawn rows, not messages.
 
+### The modern look
+
+The box draws in the console look by default: a `plate` backdrop with the theme's edge and radius while open, a mono face, dim timestamps, an accent name for your own lines, `[CHANNEL]` chips, and the entry styled like the console's line edit. Everything follows `GSUiTheme` (set `theme` on the box to swap at runtime).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `show_timestamps`, `show_channel_tags`, `highlight_own` | on | Clock, `[TEAM]` chip, accent own name |
+| `own_name`, `mention_name` | empty | Who is "me"; `@mention_name` is highlighted and emits `mentioned(speaker, text)` |
+| `group_by_sender`, `group_window_sec` | on, 0 | Same sender in a row shows the name once (0 = no time limit) |
+| `show_tabs` | on | A tab per channel filters the open history (`set_filter`) |
+| `hover_history` | on | Hovering the closed log shows the history |
+| `emoji_enabled`, `show_picker`, `suggest_max` | on, on, 0 | Emoji font fallback, picker button, `:shortcode:` strip (0 = all matches, Tab completes) |
+| `make_links` | on | Links are clickable only when the server policy allows them; emits `link_clicked(url)` |
+
+Pass the channel with `add_said(speaker, text, colour, text_colour, channel)` and `add_message(parts, channel)`.
+
+### Emoji and links are the server's policy
+
+The window starts with emoji on and links off (what an older server implies). A game forwards the server's policy: `window.set_policy(client.emoji_allowed, client.links_allowed)` after `GSChatClient.apply_policy(wire)` (see gs-chat). With emoji off the picker and suggestions hide and `submitted` never carries one. Shortcodes (`GSChatEmoji`, about 120 names) expand before the line is sent, so the server only sees characters.
+
+Emoji are drawn through a font fallback: a `SystemFont` over the platform's colour emoji faces. A web export has no system fonts, so a game ships an emoji font and sets `GSUiTheme.emoji_font` (stored as the `emoji` font of the `GSChat` theme type); the addon ships no art.
+
+| Theme token | Used for |
+|---|---|
+| `plate`, `plate_edge`, `plate_radius`, `plate_border` | Open backdrop |
+| `faint`, `accent`, `highlight`, `text`, `field` | Timestamps, own name and links, mentions, own body, entry fill |
+| `emoji_font` | Emoji fallback face |
+
 ## Widgets pull
 
 A `GSHudWidget` holds a `Callable` that reads the value, by default ten times a second. A bar wired to a signal misses changes that happened before it existed, and fires repeatedly when several things change in one tick. There is an immediate path for anything where lateness would be wrong.

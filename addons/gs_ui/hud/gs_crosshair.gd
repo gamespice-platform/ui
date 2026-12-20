@@ -32,14 +32,15 @@ extends GSHudWidget
 
 @export_group("Colour")
 
-@export var colour: Color = Color(1.0, 1.0, 1.0, 0.85)
+## Transparent (the default) takes the theme: text, low for a hit, ink for the outline.
+@export var colour: Color = Color(0, 0, 0, 0)
 
 ## Used while [member hit_flash_sec] is running after [method flash_hit].
-@export var hit_colour: Color = Color(1.0, 0.35, 0.3, 1.0)
+@export var hit_colour: Color = Color(0, 0, 0, 0)
 
 @export_range(0.0, 2.0, 0.05) var hit_flash_sec: float = 0.15
 
-@export var outline_colour: Color = Color(0.0, 0.0, 0.0, 0.6)
+@export var outline_colour: Color = Color(0, 0, 0, 0)
 
 ## Draw a dark outline behind the arms.
 ##
@@ -242,9 +243,10 @@ func _draw() -> void:
 
 	var centre := size * 0.5
 	var gap := gap_pixels()
-	var tint := hit_colour if _hit_until_ms > 0 else colour
+	var tint := GSHudPiece.themed(self, hit_colour, &"low") if _hit_until_ms > 0 else GSHudPiece.themed(self, colour, &"text")
 	tint.a *= aim_opacity
-	var edge := Color(outline_colour, outline_colour.a * aim_opacity)
+	var edge_base := GSHudPiece.themed(self, outline_colour, &"ink")
+	var edge := Color(edge_base, edge_base.a * 0.67 * aim_opacity)
 
 	var arms: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]
 

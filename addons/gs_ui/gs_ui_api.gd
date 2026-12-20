@@ -57,5 +57,13 @@ extends RefCounted
 #     border_bottom, radius_chip, shadow_*, row_hover, chip_alpha, header_text, tag_*); GSScreenStack.set_ui_theme(),
 #     ui_theme_changed; GSTableView.apply_theme() and the "tone" column key; GSSettingsPanel.look / set_look();
 #     GSScoreboardScreen.max_rows (0 = all) and look; GSFormTokens.console().
-const LEVEL := 33
+# 34: HUD widgets that are not pieces (GSStatBar, GSCrosshair, GSFeedView, GSHitMarker, GSVitals) take their colours from
+#     the theme while the export is transparent (the default); GSUiTheme hud_plate_radius, hud_mono, hud_track, hud_shade;
+#     GSHudPiece accent/faint/track/shade/field colours, plate_radius/plate_border constants, themed(), theme_colour(),
+#     plate_corner(). The chat window's modern look and emoji policy are listed under 35.
+# 35: the chat box is modern: GSChatLook exports (show_timestamps, show_channel_tags, highlight_own, own_name, mention_name,
+#     group_by_sender, group_window_sec, show_tabs, hover_history, emoji_enabled, show_picker, suggest_max, make_links), signals
+#     link_clicked / mentioned, set_policy(emoji, links) / emoji_allowed() / links_allowed, set_filter(), add_said/add_message take a
+#     channel; GSChatEmoji (shortcodes), GSUiTheme.emoji_font. Old servers never send a policy: emoji on, links off.
+const LEVEL := 35
 const OLDEST := 1

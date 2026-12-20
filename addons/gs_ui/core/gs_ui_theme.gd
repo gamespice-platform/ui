@@ -45,6 +45,9 @@ extends Resource
 ## the only font guaranteed to exist on a web export.
 @export var font: Font = null
 
+## A face for emoji in chat ([GSChatEmoji]). Null uses the platform's emoji font; a web export has none, so a game ships one here.
+@export var emoji_font: Font = null
+
 ## A monospace face for tables and numbers ([method mono_font]). Null uses [member font].
 @export var mono_font: Font = null
 
@@ -73,6 +76,16 @@ extends Resource
 @export var field_fill: Color = Color(0, 0, 0, 0)
 ## The frame of a field; transparent uses [member outline].
 @export var field_outline: Color = Color(0, 0, 0, 0)
+
+@export_group("HUD")
+
+## Corner radius of a HUD piece's main plate (ammo, vitals, key prompt, status lines); -1 keeps each piece's own.
+@export_range(-1, 32, 1) var hud_plate_radius: int = -1
+## True draws a HUD piece's numbers in [member mono_font] (the console's face) instead of the bold fallback.
+@export var hud_mono: bool = false
+## Fill of the bar tracks and the screen dimmer behind a ballot or the open chat. Transparent derives them from the palette.
+@export var hud_track: Color = Color(0, 0, 0, 0)
+@export var hud_shade: Color = Color(0, 0, 0, 0)
 
 @export_group("Rows and text")
 
@@ -160,6 +173,8 @@ static func console() -> GSUiTheme:
 	theme.field_outline = Color(1, 1, 1, 0.08)
 	theme.row_hover = Color(1, 1, 1, 0.07)
 	theme.chip_alpha = 0.2
+	theme.hud_plate_radius = 6
+	theme.hud_mono = true
 	theme.mono_font = default_mono()
 	return theme
 
@@ -273,6 +288,8 @@ func build(scale: float = 1.0) -> Theme:
 
 	if font != null:
 		theme.default_font = font
+	if emoji_font != null:
+		theme.set_font(&"emoji", &"GSChat", emoji_font)
 
 	_style_panel(theme, unit)
 	_style_button(theme, unit)
@@ -530,8 +547,16 @@ func _style_hud_pieces(theme: Theme) -> void:
 	theme.set_color(&"keycap_text", t, text if dark else surface)
 	theme.set_color(&"keycap_edge", t, Color(text, 0.3) if dark else Color(0, 0, 0, 0))
 	theme.set_constant(&"team_fill", t, 38 if dark else 100)
-	if font != null:
-		theme.set_font(&"font", t, font)
+	theme.set_color(&"accent", t, accent)
+	theme.set_color(&"faint", t, text_faint)
+	theme.set_color(&"track", t, hud_track if hud_track.a > 0.0 else Color(0, 0, 0, 0.45 if dark else 0.18))
+	theme.set_color(&"shade", t, hud_shade if hud_shade.a > 0.0 else Color(background.darkened(0.6) if dark else background, 0.45))
+	theme.set_color(&"field", t, field_fill if field_fill.a > 0.0 else Color(surface_pressed, 0.6))
+	theme.set_constant(&"plate_radius", t, hud_plate_radius)
+	theme.set_constant(&"plate_border", t, maxi(0, int(round(border))))
+	var face: Font = font if font != null else (table_font() if hud_mono else null)
+	if face != null:
+		theme.set_font(&"font", t, face)
 
 
 func describe() -> Dictionary:
@@ -542,4 +567,6 @@ func describe() -> Dictionary:
 		"custom_font": font != null,
 		"ghost_buttons": ghost_buttons,
 		"panel_opacity": panel_opacity,
+		"hud_plate_radius": hud_plate_radius,
+		"hud_mono": hud_mono,
 	}

@@ -31,16 +31,17 @@ var max_source: Callable = Callable()
 ## Appended after the formatted value: `%`, ` HP`, a reserve count.
 @export var suffix: String = ""
 
-@export var fill_colour: Color = Color(0.35, 0.70, 1.0, 1.0)
+## Transparent (the default) takes the theme: accent for the fill, low for [member low_colour], track, text.
+@export var fill_colour: Color = Color(0, 0, 0, 0)
 
 ## Used when the fraction is at or below [member low_fraction].
-@export var low_colour: Color = Color(0.90, 0.30, 0.28, 1.0)
+@export var low_colour: Color = Color(0, 0, 0, 0)
 
 @export_range(0.0, 1.0, 0.01) var low_fraction: float = 0.25
 
-@export var track_colour: Color = Color(0.0, 0.0, 0.0, 0.45)
+@export var track_colour: Color = Color(0, 0, 0, 0)
 
-@export var text_colour: Color = Color(0.95, 0.96, 0.98, 1.0)
+@export var text_colour: Color = Color(0, 0, 0, 0)
 
 @export_range(0.0, 40.0, 1.0) var bar_height: float = 8.0
 
@@ -106,13 +107,13 @@ func fraction() -> float:
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, size)
 	var filled := clampf(_shown / _max, 0.0, 1.0)
-	var colour := low_colour if fraction() <= low_fraction else fill_colour
+	var colour := GSHudPiece.themed(self, low_colour, &"low") if fraction() <= low_fraction else GSHudPiece.themed(self, fill_colour, &"accent")
 
 	if show_bar:
 		var bar := Rect2(
 			Vector2(0.0, size.y - bar_height), Vector2(size.x, bar_height)
 		)
-		draw_rect(bar, track_colour)
+		draw_rect(bar, GSHudPiece.themed(self, track_colour, &"track"))
 		draw_rect(
 			Rect2(bar.position, Vector2(bar.size.x * filled, bar.size.y)), colour
 		)
@@ -138,7 +139,7 @@ func _draw() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT,
 		box.size.x,
 		font_size,
-		text_colour
+		GSHudPiece.themed(self, text_colour, &"text")
 	)
 
 

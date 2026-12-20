@@ -229,7 +229,11 @@ func _add_hud_chat() -> void:
 	_chat.add_text("Welcome to the server.", Color(0.80, 0.82, 0.86))
 	_chat.add_said("gamemann", "anybody up for a round on the atrium map?")
 	_chat.add_said("a_very_long_display_name", "give me a minute, reloading content")
-	_chat.add_said("quiet_one", "rotating B, need one more", Color(0.55, 0.85, 0.60))
+	_chat.own_name = "gamemann"
+	_chat.mention_name = "gamemann"
+	_chat.add_said("quiet_one", "rotating B, need one more", Color(0.55, 0.85, 0.60), Color(0.88, 0.90, 0.94), &"team")
+	_chat.add_said("bo", "@gamemann yes, joining now %s" % GSChatEmoji.expand(":smile: :fire:"))
+	_chat.add_said("gamemann", "gg %s" % GSChatEmoji.expand(":thumbsup:"))
 	_chat.add_said(
 		"bo",
 		"that long sentence above is the one that matters here: it has to wrap inside the"

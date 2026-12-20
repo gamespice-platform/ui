@@ -63,7 +63,7 @@ func _draw() -> void:
 	_apply_filter()
 	var box := footprint()
 	if show_plate:
-		ink_plate(box, Color(0, 0, 0, -1), 9)
+		ink_plate(box, Color(0, 0, 0, -1), plate_corner(9))
 	var at := box.position + Vector2(padding, padding)
 	var s := icon_size()
 	if shadow:

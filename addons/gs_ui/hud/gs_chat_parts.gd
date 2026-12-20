@@ -146,3 +146,131 @@ static func register_actions(window: GSChatWindow) -> void:
 		"team": GSInputBinding.describe_action(window.team_action),
 		"cycle": GSInputBinding.describe_action(window.cycle_action),
 	})
+
+
+## [param rows] whose channel is [param channel] or none (a system line shows under every tab).
+static func filtered(rows: Array, row_channel: Array[StringName], channel: StringName) -> Array: # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	var out: Array = [] # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	for i in rows.size():
+		var c: StringName = row_channel[i] if i < row_channel.size() else &""
+		if c == &"" or c == channel:
+			out.append(rows[i])
+	return out
+
+
+## The font the feeds draw with: the theme's default with an emoji face behind it. The plain default when emoji are off.
+static func chat_font(window: GSChatWindow) -> Font:
+	var base := window.get_theme_default_font()
+	if not window.emoji_enabled:
+		return base
+	var face: Font = window.get_theme_font(&"emoji", &"GSChat") if window.has_theme_font(&"emoji", &"GSChat") else null
+	return GSChatEmoji.font_for(base, face)
+
+
+## Gives both feeds the chat font and the entry the console line edit's look (field fill, edge, themed radius, mono face).
+static func apply_look(window: GSChatWindow, feed: GSFeedView, history: GSFeedView, entry: LineEdit, prompt: Label, font: Font) -> void:
+	var t := Theme.new()
+	t.default_font = font
+	for f in [feed, history]:
+		if f != null:
+			f.theme = t
+	if entry == null:
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = GSHudPiece.theme_colour(window, &"field")
+	box.border_color = GSHudPiece.theme_colour(window, &"plate_edge")
+	box.set_border_width_all(GSHudPiece.theme_number(window, &"plate_border", 1))
+	box.set_corner_radius_all(maxi(0, GSHudPiece.theme_number(window, &"plate_radius", 6)))
+	box.content_margin_left = 8.0
+	box.content_margin_right = 8.0
+	for state in ["normal", "focus", "read_only"]:
+		entry.add_theme_stylebox_override(state, box)
+	entry.add_theme_color_override("font_color", GSHudPiece.theme_colour(window, &"text"))
+	entry.add_theme_color_override("caret_color", GSHudPiece.theme_colour(window, &"accent"))
+	entry.add_theme_font_override("font", font)
+	entry.placeholder_text = ""
+	prompt.add_theme_font_override("font", font)
+
+
+## Draws the open box's panel under [param view]: the plate fill and edge, rounded as the theme says, or [member GSChatWindow.open_backdrop]
+## when a game set one. Returns the reused box.
+static func draw_panel(window: GSChatWindow, view: GSFeedView, box: StyleBoxFlat) -> StyleBoxFlat:
+	if view == null:
+		return box
+	if box == null:
+		box = StyleBoxFlat.new()
+		box.anti_aliasing = true
+	var fill := GSHudPiece.themed(window, window.open_backdrop, &"plate")
+	box.bg_color = fill
+	box.border_color = GSHudPiece.theme_colour(window, &"plate_edge")
+	box.set_border_width_all(GSHudPiece.theme_number(window, &"plate_border", 1))
+	box.set_corner_radius_all(maxi(0, GSHudPiece.theme_number(window, &"plate_radius", 6)))
+	var top := -window.line_gap * 2.0 - 4.0
+	view.draw_style_box(box, Rect2(-8.0, top, view.size.x + 16.0, view.size.y - top + window.entry_height + 4.0))
+	return box
+
+
+## The first link in the history row under the mouse, or "" (links off, no row, no link).
+static func link_at(window: GSChatWindow, view: GSFeedView) -> String:
+	if view == null or not view.visible or not window.links_allowed or not window.make_links:
+		return ""
+	var at := view.get_local_mouse_position()
+	if at.x < 0.0 or at.x > view.size.x or at.y < 0.0 or at.y > view.size.y:
+		return ""
+	var index := int(at.y / (window.line_height + window.line_gap))
+	var lines := view.lines()
+	if index < 0 or index >= lines.size():
+		return ""
+	var text := ""
+	for part in lines[index]["parts"]:
+		text += str(part.get("text", "")) # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	return GSChatStyle.first_link(text)
+
+
+## Runs `!sm` / `/sm` on the block list and says whether it did. [param say] gets each reply line.
+static func ran_locally(mutes: Object, text: String, say: Callable) -> bool:
+	if mutes == null or not mutes.has_method(&"claims_chat") or not bool(mutes.call(&"claims_chat", text)): # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+		return false
+	var reply: Variant = mutes.call(&"handle_chat", text) # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	if reply is PackedStringArray or reply is Array:
+		for line in reply:
+			say.call(str(line)) # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	return true
+
+
+## Appends [param text] to the recall list, deduplicated at the head only and bounded by [param limit] (0 = nothing kept).
+static func remember_sent(sent: PackedStringArray, text: String, limit: int) -> void:
+	if limit <= 0 or (sent.size() > 0 and sent[sent.size() - 1] == text):
+		return
+	sent.append(text)
+	while sent.size() > limit:
+		sent.remove_at(0)
+
+
+## Appends a row and its channel to the history, bounded by [param limit].
+static func keep_row(history: Array, row_channel: Array[StringName], row: Array, channel: StringName, limit: int) -> void: # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	if limit <= 0:
+		return
+	history.append(row)
+	row_channel.append(channel)
+	while history.size() > limit:
+		history.remove_at(0)
+		row_channel.remove_at(0)
+
+
+static func describe_lines(state: Dictionary) -> PackedStringArray: # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	var out := PackedStringArray() # perf-lint: allow all event-driven (a line arrives or a key is pressed), not per frame
+	for key in state:
+		out.append("%s: %s" % [key, str(state[key])])
+	return out
+
+
+## The "Say: " label beside the entry, in the channel's colour; rebuilt only when the channel (or its label) changed.
+static func set_prompt(prompt: Label, channels: Array[Dictionary], channel: StringName) -> void:
+	var label := label_of(channels, channel)
+	var colour := colour_of(channels, channel)
+	if prompt.has_meta(&"label") and prompt.get_meta(&"label") == label and prompt.get_theme_color(&"font_color") == colour:
+		return
+	prompt.set_meta(&"label", label)
+	prompt.text = label + ": "  # perf-lint: allow string_build only when the channel changed
+	prompt.add_theme_color_override("font_color", colour)

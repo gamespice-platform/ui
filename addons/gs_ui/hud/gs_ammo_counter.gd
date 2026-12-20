@@ -69,7 +69,7 @@ func _draw() -> void:
 	if weapon_name == "" and magazine < 0:
 		return
 	var right := size.x
-	ink_plate(_plate(), Color(0, 0, 0, -1), 9)
+	ink_plate(_plate(), Color(0, 0, 0, -1), plate_corner(9))
 	ink_text(Vector2(0.0, 18.0), weapon_name.to_upper(), 15, Color(colour(&"text"), 0.95), HORIZONTAL_ALIGNMENT_RIGHT, right, 4)
 	if magazine < 0:
 		return

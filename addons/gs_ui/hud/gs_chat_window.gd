@@ -1,6 +1,6 @@
 @tool
 class_name GSChatWindow
-extends Control
+extends GSChatLook
 
 ## A chat box: a log that fades, a line to type in, and a key that opens it.
 ##
@@ -10,33 +10,21 @@ extends Control
 ## wrote no chat box at all and shipped a game whose players could receive a line and
 ## never send one. Four clients here could be talked to and could not talk back.
 ##
-## So this is the window, and it knows nothing about chat: it takes coloured fragments to
-## draw and it emits the string somebody typed. A game hands [signal submitted] to
-## whatever its send path already is — [code]GSClientChat.send[/code],
-## [code]GSChatClient.compose[/code], a bridge's `say` — and feeds arriving lines back in
-## through [method add_message]. GameSpice UI still depends on GameSpice Core and nothing else.
+## So this is the window and it knows nothing about chat: it takes coloured fragments and emits the string typed. A game hands
+## [signal submitted] to its send path and feeds arriving lines back through [method add_message] or [method add_said].
 ##
 ## [codeblock]
 ## var chat := GSChatWindow.new()
-## chat.submitted.connect(func(text: String, _channel: StringName) -> void:
-##     link.chat.send(text))
+## chat.submitted.connect(func(text: String, _channel: StringName) -> void: link.chat.send(text))
 ## chat.opened.connect(func(_c: StringName) -> void: controller.suspended = true)
 ## chat.closed.connect(func() -> void: controller.suspended = false)
 ## add_child(chat)
 ## [/codeblock]
 ##
-## [b]It does not touch the mouse mode, and it does not stop the player moving.[/b] Both
-## are the game's, and both differ per game — a first-person client captures the mouse, a
-## top-down one does not. A focused [LineEdit] keeps typed keys out of
-## [method Node._unhandled_input], but it cannot do a thing about [method Input.is_action_pressed],
-## which is polled straight off the device and does not care what consumed the event. Every
-## game here polls its movement. [b]So connect [signal opened] and [signal closed] to
-## whatever suspends your controller[/b] — without that, typing "sw" walks you backwards.
-##
-## [b]The open key is an action, not a key.[/b] [member open_action] names an [InputMap]
-## action so the binding is the player's, rebindable through [GSBindingsPanel] or stored
-## in a settings document as text through [GSInputBinding]. A hardcoded [constant KEY_Y]
-## is a key somebody cannot move, on a keyboard whose Y is somewhere else.
+## [b]It does not touch the mouse mode or stop the player moving[/b]: both are the game's. A focused [LineEdit] keeps typed keys out of
+## [method Node._unhandled_input] but not out of [method Input.is_action_pressed], so connect [signal opened] and [signal closed] to
+## whatever suspends the controller, or typing "sw" walks you backwards. The open key is an action ([member open_action]), so the
+## binding is the player's to move.
 
 ## Somebody pressed enter on a non-empty line. [param text] is raw and unsanitised.
 ##
@@ -66,31 +54,17 @@ signal channel_changed(channel: StringName)
 ## The action that moves to the next channel while the box is open. Empty to disable.
 @export var cycle_action: StringName = &"chat_cycle"
 
-## Bindings used only when the project does not already declare the action.
-##
-## [b]Y, because that is where this genre has put it for twenty-five years[/b] and muscle
-## memory from the genre is worth more than a tidier layout. U is team chat for the same
-## reason. A game that disagrees sets these; a player who disagrees rebinds them, and a
-## rebinding is what the project's own input map or a settings document then carries.
+## Bindings used only when the project does not already declare the action (Y, U for team, as this genre has had them for years).
 @export var default_open_binding: String = "Y"
 @export var default_team_binding: String = "U"
 @export var default_cycle_binding: String = ""
 
-## Whether to create missing actions at the default bindings at all.
-##
-## [b]Off for a shipped game whose input map is the project's.[/b] On, this is what makes
-## a chat box work in a game that has not been told about chat yet, which is every game
-## in this family the day before it is wired up.
+## Whether to create missing actions at the default bindings. Off for a shipped game whose input map is the project's.
 @export var register_actions: bool = true
 
 @export_group("Behaviour")
 
-## Whether the box can be opened at all.
-##
-## [b]The lines still arrive and are still drawn.[/b] A deployment that turns the box off
-## because its players chat somewhere else — a web client embedded in a page that has its
-## own chat, a relayed room — still wants the player to see what was said. Off means "you
-## cannot type here", not "you are not in this conversation".
+## Whether the box can be opened at all. Lines still arrive and are drawn: off means "you cannot type here".
 @export var enabled: bool = true:
 	set(value):
 		enabled = value
@@ -135,47 +109,22 @@ signal channel_changed(channel: StringName)
 ## [GSFeedView]): a backing would be a dark rectangle in the corner of the view while
 ## nobody is talking. Open, the player is reading, the game behind it is not what they are
 ## looking at, and twelve rows of text over a busy floor want something under them.
-@export var open_backdrop: Color = Color(0.0, 0.0, 0.05, 0.45)
+@export var open_backdrop: Color = Color(0.0, 0.0, 0.0, 0.0)
 
 @export_group("Layout")
 
-## Anchor to the bottom left of the parent on ready.
-##
-## Off for a game that places the box itself, which is every game with a designed HUD.
-## On is what makes this one line of setup.
-##
-## [b]Bottom left is also where health and armour usually go[/b], and a stat bar drawn
-## through a line of chat is what the first picture of the two together showed. A game
-## with anything in that corner places one of them.
+## Anchor to the bottom left of the parent on ready. Off for a game that places the box itself; mind health and armour in that corner.
 @export var place_bottom_left: bool = true
 
 ## Inset from the left edge of the parent.
 @export var margin_left: float = 16.0
 
-## Inset from the bottom edge.
-##
-## [b]Separate from [member margin_left], because the thing in the way is never in both
-## directions.[/b] A game with health and armour in the bottom-left corner needs the box
-## lifted ABOVE them and still flush with the same left edge as everything else on the
-## HUD; one margin for both would push it inwards to clear something below it.
+## Inset from the bottom edge, separate from [member margin_left] so the box can clear something below it and stay flush left.
 @export var margin_bottom: float = 16.0
 @export var width: float = 460.0
 @export var entry_height: float = 26.0
 
-## One drawn row.
-##
-## [b]Rows, not messages.[/b] A message too long for the box is wrapped across as many
-## rows as it takes, so [member max_lines] bounds what is DRAWN — which is the number that
-## has to agree with the height, because a log allowed more rows than it is tall draws the
-## overflow straight through the entry field underneath it.
-## Pixels of outline behind every line in the log. Zero draws none.
-##
-## Passed straight through to [GSFeedView]; see its own note for why an outline rather
-## than a panel. A game over a bright map wants 4 or 5 and a game over a dark one can
-## leave it off.
-##
-## [b]On by default[/b] since players on a pale map asked, in the chat itself, for a stroke
-## around the text. A game over a dark world can still turn it off.
+## Pixels of outline behind every line in the log (see [GSFeedView]). Zero draws none. Rows, not messages, are bounded by [member max_lines].
 @export_range(0, 16, 1) var outline_size: int = 5
 
 @export_range(8.0, 40.0, 1.0) var line_height: float = 18.0
@@ -214,7 +163,6 @@ var _channel: StringName = &""
 var _sent: PackedStringArray = PackedStringArray()
 var _recall: int = -1
 
-## The view drawn while the box is open, over the history rather than the fading log.
 var _history_view: GSFeedView = null
 
 ## Every row added, oldest first, bounded by [member history_limit]. Each is the parts
@@ -223,6 +171,17 @@ var _history: Array = []
 
 ## Rows scrolled up from the newest. Zero is following the conversation.
 var _scroll: int = 0
+
+var _row_channel: Array[StringName] = []
+var _filter: StringName = &""
+var _assist: GSChatAssist = null
+var _font: Font = null
+var _hover: bool = false
+var _last_speaker: String = ""
+var _last_channel: StringName = &""
+var _last_ms: int = 0
+var _box: StyleBoxFlat = null
+var _scratch: Array[Array] = []
 
 
 func _ready() -> void:
@@ -239,6 +198,7 @@ func _ready() -> void:
 
 	_ensure_built()
 	_apply_open_state()
+	set_process(hover_history)
 
 
 ## Builds the log and the entry, if they are not built yet.
@@ -316,6 +276,12 @@ func _build() -> void:
 	add_child(parts["row"])
 	_prompt = parts["prompt"]
 	_entry = parts["entry"]
+	_refresh_font()
+	_assist = GSChatAssist.new()
+	add_child(_assist)
+	_assist.setup(self, parts["row"], _entry, _font)
+	_assist.filter_changed.connect(_on_filter)
+	_assist.rebuild_tabs(channels, _filter)
 	_entry.text_submitted.connect(_on_submitted)
 	_entry.gui_input.connect(_on_entry_gui_input)
 
@@ -398,17 +364,21 @@ func _apply_open_state() -> void:
 	# The log holds its lines while the box is open: a message that fades out while you are
 	# reading it is a message you have to ask somebody to repeat.
 	if _feed != null:
-		_feed.hold = _open
-		_feed.visible = not _open or _history_view == null
+		_feed.hold = _open or _hover
+		_feed.visible = not (_open or _hover) or _history_view == null
 
 	if _history_view != null:
-		_history_view.visible = _open
-		if _open:
+		_history_view.visible = _open or _hover
+		if _open or _hover:
 			_show_history()
 
+	if _assist != null:
+		_assist.apply_state(_open, emoji_allowed())
+		_assist.rebuild_tabs(channels, _filter)
+		_assist.layout(float(history_lines) * (line_height + line_gap), entry_height, width)
+
 	if _prompt != null:
-		_prompt.text = "%s: " % GSChatParts.label_of(channels, _channel)
-		_prompt.add_theme_color_override("font_color", GSChatParts.colour_of(channels, _channel))
+		GSChatParts.set_prompt(_prompt, channels, _channel)
 
 	if _entry != null:
 		_entry.visible = _open
@@ -462,6 +432,12 @@ func _input(event: InputEvent) -> void:
 	if not button.pressed:
 		return
 
+	if button.button_index == MOUSE_BUTTON_LEFT:
+		var url := GSChatParts.link_at(self, _history_view)
+		if url != "":
+			link_clicked.emit(url)
+		return
+
 	var notch := maxi(1, history_page / 3)
 
 	match button.button_index:
@@ -499,7 +475,10 @@ func _on_entry_gui_input(event: InputEvent) -> void:
 
 	match key.keycode:
 		KEY_ESCAPE:
-			close()
+			if _assist != null and _assist.is_picker_open():
+				_assist.toggle_picker()
+			else:
+				close()
 			_entry.accept_event()
 			return
 		KEY_UP:
@@ -519,6 +498,9 @@ func _on_entry_gui_input(event: InputEvent) -> void:
 			_entry.accept_event()
 			return
 		KEY_TAB:
+			if _assist != null and _assist.accept_suggestion():
+				_entry.accept_event()
+				return
 			# Tab is focus navigation everywhere else in a user interface, and focus
 			# navigation out of a chat box is a box that stops taking letters with no
 			# visible reason. It cycles the channel here, or it does nothing.
@@ -536,23 +518,13 @@ func _on_submitted(text: String) -> void:
 	var trimmed := text.strip_edges()
 
 	if trimmed != "":
-		_remember(trimmed)
-		if not _ran_locally(trimmed):
+		GSChatParts.remember_sent(_sent, trimmed, recall_limit)
+		if not GSChatParts.ran_locally(_self_mute(), trimmed, func(line: String) -> void: add_text(line, self_mute_colour)):
+			# Shortcodes become characters here, before the line leaves: the server sees and filters the text, never a code.
+			trimmed = GSChatEmoji.expand(trimmed) if emoji_allowed() else GSChatEmoji.strip(trimmed)
 			submitted.emit(trimmed, _channel)
 
 	close()
-
-
-## Runs `!sm` / `/sm` here and says whether it did. A line it ran is never emitted.
-func _ran_locally(text: String) -> bool:
-	var mutes := _self_mute()
-	if mutes == null or not mutes.has_method(&"claims_chat") or not bool(mutes.call(&"claims_chat", text)):
-		return false
-	var reply: Variant = mutes.call(&"handle_chat", text)
-	if reply is PackedStringArray or reply is Array:
-		for line in reply:
-			add_text(str(line), self_mute_colour)
-	return true
 
 
 func _self_mute() -> Object:
@@ -569,21 +541,6 @@ func is_self_muted(speaker: String) -> bool:
 		return false
 	var mutes := _self_mute()
 	return mutes != null and mutes.has_method(&"is_muted") and bool(mutes.call(&"is_muted", speaker, ""))
-
-
-func _remember(text: String) -> void:
-	if recall_limit <= 0:
-		return
-
-	# Deduplicated at the head only: somebody saying "gg" twice in a row wants one entry,
-	# and somebody who said it an hour ago wants their history in the order it happened.
-	if _sent.size() > 0 and _sent[_sent.size() - 1] == text:
-		return
-
-	_sent.append(text)
-
-	while _sent.size() > recall_limit:
-		_sent.remove_at(0)
 
 
 func _recall_step(direction: int) -> void:
@@ -605,7 +562,7 @@ func _recall_step(direction: int) -> void:
 ## Adds a line built from coloured fragments, as [GSFeedView] takes them.
 ##
 ## Wrapped to the width of the box first. See [method _wrap].
-func add_message(parts: Array) -> void:
+func add_message(parts: Array, channel: StringName = &"") -> void:
 	_ensure_built()
 
 	if _feed == null:
@@ -615,7 +572,7 @@ func add_message(parts: Array) -> void:
 
 	for row in rows:
 		_feed.add_line(row)
-		_remember_row(row)
+		GSChatParts.keep_row(_history, _row_channel, row, channel, history_limit)
 
 	if _open:
 		# Somebody reading back keeps their place: the rows that just arrived went in
@@ -633,12 +590,12 @@ func add_message(parts: Array) -> void:
 ## wrong for a 127-character line in a 460-pixel box.
 func _wrap(parts: Array) -> Array:
 	var limit := _feed.size.x if _feed != null and _feed.size.x > 0.0 else width
-	return GSChatWrap.wrap(parts, get_theme_default_font(), get_theme_default_font_size(), limit)
-
+	return GSChatWrap.wrap(parts, _font if _font != null else get_theme_default_font(), get_theme_default_font_size(), limit)
 
 
 ## Adds a one-colour line. What a system message is.
 func add_text(text: String, colour: Color = Color(0.88, 0.90, 0.94)) -> void:
+	_last_speaker = ""
 	add_message([{"text": text, "colour": colour}])
 
 
@@ -647,7 +604,8 @@ func add_said(
 	speaker: String,
 	text: String,
 	speaker_colour: Color = Color(0.62, 0.78, 1.0),
-	text_colour: Color = Color(0.88, 0.90, 0.94)
+	text_colour: Color = Color(0.88, 0.90, 0.94),
+	channel: StringName = &""
 ) -> void:
 	_ensure_built()
 	if _feed == null:
@@ -662,10 +620,16 @@ func add_said(
 	if is_self_muted(speaker):
 		return
 
-	add_message([
-		{"text": "%s:" % speaker, "colour": speaker_colour},
-		{"text": text, "colour": text_colour},
-	])
+	var own := own_name != "" and speaker == own_name
+	var now := Time.get_ticks_msec()
+	var grouped := group_by_sender and speaker == _last_speaker and channel == _last_channel \
+		and (group_window_sec <= 0.0 or float(now - _last_ms) <= group_window_sec * 1000.0)
+	_last_speaker = speaker
+	_last_channel = channel
+	_last_ms = now
+	add_message(GSChatStyle.said(self, speaker, text, speaker_colour, text_colour, channel, own, grouped), channel)
+	if not own and GSChatStyle.mentions(text, mention_name):
+		mentioned.emit(speaker, text)
 
 
 func clear() -> void:
@@ -673,6 +637,8 @@ func clear() -> void:
 	if _feed != null:
 		_feed.clear()
 	_history.clear()
+	_row_channel.clear()
+	_last_speaker = ""
 	_scroll = 0
 	if _history_view != null:
 		_history_view.clear()
@@ -680,27 +646,17 @@ func clear() -> void:
 
 # --- History ---------------------------------------------------------------
 
-func _remember_row(row: Array) -> void:
-	if history_limit <= 0:
-		return
-
-	_history.append(row)
-
-	while _history.size() > history_limit:
-		_history.remove_at(0)
-
-
 ## The rows a reader can scroll through: the kept history, or what the log still holds
 ## when nothing is kept.
 func _rows() -> Array:
 	if history_limit > 0:
-		return _history
+		return _history if _filter == &"" else GSChatParts.filtered(_history, _row_channel, _filter)
 
-	var out: Array = []
+	_scratch.clear()
 	if _feed != null:
 		for line in _feed.lines():
-			out.append(line["parts"])
-	return out
+			_scratch.append(line["parts"])
+	return _scratch
 
 
 func _max_scroll() -> int:
@@ -734,16 +690,52 @@ func _show_history() -> void:
 
 
 func _draw_backdrop() -> void:
-	if _history_view == null or open_backdrop.a <= 0.0:
+	_box = GSChatParts.draw_panel(self, _history_view, _box)
+
+
+## Rebuilds the font the feeds draw and wrap with (the emoji fallback), and the entry's look; on build and on a theme change.
+func _refresh_font() -> void:
+	_font = GSChatParts.chat_font(self)
+	GSChatParts.apply_look(self, _feed, _history_view, _entry, _prompt, _font)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_THEME_CHANGED and _feed != null:
+		_refresh_font()
+		_box = null
+
+
+func _on_filter(id: StringName) -> void:
+	_filter = id
+	_scroll = 0
+	_show_history()
+
+
+## The tab filter: [param id] shows one channel's rows (and system lines); empty shows all.
+func set_filter(id: StringName) -> void:
+	_ensure_built()
+	_on_filter(id)
+	_assist.rebuild_tabs(channels, _filter)
+
+
+func filter() -> StringName:
+	return _filter
+
+
+## [method GSChatLook.set_policy], and the box follows it at once: the picker and suggest strip go when emoji are refused.
+func set_policy(emoji: bool, links: bool) -> void:
+	super.set_policy(emoji, links)
+	if _assist != null:
+		_apply_open_state()
+
+
+func _process(_delta: float) -> void:
+	if _open or not hover_history or history_limit <= 0 or _feed == null:
 		return
-
-	var top := -line_gap * 2.0
-	var height := _history_view.size.y - top
-
-	# On the view's own `draw` signal, which Godot emits BEFORE the view's `_draw` — so the
-	# rectangle is under the text without a third node, and it is exactly as tall as the
-	# rows drawn (the view is sized to them) and down through the entry.
-	_history_view.draw_rect(Rect2(-6.0, top, _history_view.size.x + 12.0, height + entry_height), open_backdrop)
+	var over := Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and _feed.get_global_rect().grow(4.0).has_point(get_global_mouse_position())
+	if over != _hover:
+		_hover = over
+		_apply_open_state()
 
 
 ## The log, for a game that wants to tune it further.
@@ -779,10 +771,4 @@ func describe() -> Dictionary:
 
 
 func describe_lines() -> PackedStringArray:
-	var out := PackedStringArray()
-	var state := describe()
-
-	for key in state:
-		out.append("%s: %s" % [key, str(state[key])])
-
-	return out
+	return GSChatParts.describe_lines(describe())

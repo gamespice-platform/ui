@@ -39,9 +39,10 @@ extends GSHudPiece
 @export var streak_format: String = "Killstreak x%d"
 ## Drawn in the streak row's icon slot (tinted gold). Null draws a drawn flame.
 @export var streak_icon: Texture2D
-@export var fill_colour: Color = Color(0.4, 0.66, 1.0)
-@export var bonus_colour: Color = Color(0.92, 0.92, 0.92, 0.85)
-@export var armour_colour: Color = Color(0.98, 0.7, 0.28)
+## Transparent (the default) takes the theme: accent, dim, highlight.
+@export var fill_colour: Color = Color(0, 0, 0, 0)
+@export var bonus_colour: Color = Color(0, 0, 0, 0)
+@export var armour_colour: Color = Color(0, 0, 0, 0)
 
 var health: float = 100.0
 var max_health: float = 100.0
@@ -228,7 +229,7 @@ func _draw() -> void:
 	var low := is_low()
 	var text_c := colour(&"text")
 	var low_c := colour(&"low")
-	ink_plate(_plate(), Color(0, 0, 0, -1), 12)
+	ink_plate(_plate(), Color(0, 0, 0, -1), plate_corner(12))
 	var width := bar_end - bar_start
 	var bh := _bar_h()
 	var top := 18.0 if slim else 14.0
@@ -243,12 +244,12 @@ func _draw() -> void:
 	var track := Rect2(bar_start, top, width, bh)
 	_pill(track, Color(0.0, 0.0, 0.0, 0.55), Color(1, 1, 1, 0.14))
 	var fill := (width - 2.0) * _shown
-	var body := low_c if low else fill_colour
+	var body := low_c if low else themed(self, fill_colour, &"accent")
 	_pill(Rect2(bar_start + 1.0, top + 1.0, fill, bh - 2.0), body)
 	if bonus > 0.0:
 		var extra := minf((width - 2.0) * clampf(bonus / max_health, 0.0, 1.0), width - 2.0 - fill)
 		if extra > 1.0:
-			_pill(Rect2(bar_start + 1.0 + fill, top + 1.0, extra, bh - 2.0), bonus_colour)
+			_pill(Rect2(bar_start + 1.0 + fill, top + 1.0, extra, bh - 2.0), themed(self, bonus_colour, &"dim"))
 	if fill > 6.0 and not slim:
 		# A sheen along the upper half, so the bar reads as a bar and not as a stripe of paint.
 		_pill(Rect2(bar_start + 4.0, top + 3.0, maxf(fill - 6.0, 0.0), bh * 0.28), Color(1, 1, 1, 0.22))
@@ -259,9 +260,10 @@ func _draw() -> void:
 	var next_y := top + bh + 6.0
 	if armour > 0.0:
 		_pill(Rect2(bar_start, next_y, width, _armour_h()), Color(0.0, 0.0, 0.0, 0.45))
-		_pill(Rect2(bar_start + 1.0, next_y + 1.0, (width - 2.0) * _shown_armour, _armour_h() - 2.0), armour_colour)
+		_pill(Rect2(bar_start + 1.0, next_y + 1.0, (width - 2.0) * _shown_armour, _armour_h() - 2.0), themed(self, armour_colour, &"highlight"))
 		# Toward the text's own lightness: a pale blue on a light theme's plate was not there at all.
-		var tone := armour_colour.lightened(0.3) if text_c.get_luminance() >= 0.5 else armour_colour.darkened(0.35)
+		var armour_c := themed(self, armour_colour, &"highlight")
+		var tone := armour_c.lightened(0.3) if text_c.get_luminance() >= 0.5 else armour_c.darkened(0.35)
 		ink_text(Vector2(bar_end + 10.0, 62.0), str(int(ceilf(armour))), 16, tone, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
 		next_y += _armour_h() + 8.0
 	if streak_full > 0:

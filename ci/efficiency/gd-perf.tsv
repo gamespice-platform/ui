@@ -116,15 +116,10 @@ addons/gs_ui/hud/gs_chat_parts.gd::team_channel::alloc	1
 addons/gs_ui/hud/gs_chat_parts.gd::team_channel::dynamic_call	2
 addons/gs_ui/hud/gs_chat_parts.gd::team_channel::string_build	1
 addons/gs_ui/hud/gs_chat_window.gd::<members>::untyped_array	1
-addons/gs_ui/hud/gs_chat_window.gd::_apply_open_state::string_build	1
 addons/gs_ui/hud/gs_chat_window.gd::_ensure_built::alloc	2
 addons/gs_ui/hud/gs_chat_window.gd::_ensure_built::dynamic_call	1
 addons/gs_ui/hud/gs_chat_window.gd::_ensure_built::string_build	1
-addons/gs_ui/hud/gs_chat_window.gd::_ran_locally::dynamic_call	2
-addons/gs_ui/hud/gs_chat_window.gd::_ran_locally::string_build	1
-addons/gs_ui/hud/gs_chat_window.gd::_remember_row::untyped_array	1
-addons/gs_ui/hud/gs_chat_window.gd::_rows::alloc	1
-addons/gs_ui/hud/gs_chat_window.gd::_rows::untyped_array	2
+addons/gs_ui/hud/gs_chat_window.gd::_rows::untyped_array	1
 addons/gs_ui/hud/gs_chat_window.gd::_wrap::untyped_array	1
 addons/gs_ui/hud/gs_chat_window.gd::add_message::untyped_array	1
 addons/gs_ui/hud/gs_chat_window.gd::add_text::alloc	1

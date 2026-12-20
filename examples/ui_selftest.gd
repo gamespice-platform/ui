@@ -1,4 +1,4 @@
-extends "selftest/console_theme_checks.gd"
+extends "selftest/chat_modern_checks.gd"
 
 ## Exercises everything in gs-ui, offline and headless.
 ##
@@ -13,13 +13,13 @@ extends "selftest/console_theme_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 568
+const CHECKS := 593
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
 ## bailed out early after a failed guard is counted as not finished on purpose. The CHECKS
 ## total is the other half — see docs/testing.md.
-const SECTIONS := 40
+const SECTIONS := 42
 
 
 func _ready() -> void:
@@ -71,6 +71,8 @@ func _run() -> void:
 	await _test_settings_screen()
 	await _test_scoreboard_screen()
 	await _test_console_theme()
+	await _test_hud_theme_tokens()
+	_test_chat_modern()
 
 	GSPaths.remove_tree(BINDINGS_FILE)
 

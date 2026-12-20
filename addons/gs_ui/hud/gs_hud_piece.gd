@@ -57,6 +57,13 @@ const DEFAULTS := {
 	&"keycap": Color(0.13, 0.15, 0.2, 0.96),
 	&"keycap_text": Color(0.95, 0.96, 0.99),
 	&"keycap_edge": Color(1.0, 1.0, 1.0, 0.3),
+	# The accent (a selected chip, a bar's fill), the quietest text (a timestamp), a bar's track, a screen's dimmer and
+	# a field's fill: what the widgets that are not pieces (stat bar, feed, table, chat, ballot) read from the same theme.
+	&"accent": Color(0.36, 0.78, 1.0),
+	&"faint": Color(0.42, 0.47, 0.55),
+	&"track": Color(0.0, 0.0, 0.0, 0.45),
+	&"shade": Color(0.0, 0.0, 0.05, 0.45),
+	&"field": Color(0.0, 0.0, 0.0, 0.28),
 }
 
 ## The theme constants a piece reads (ints, as a [Theme] holds them), and what each is
@@ -65,13 +72,17 @@ const DEFAULTS := {
 ## paints the plate (100).
 const DEFAULT_CONSTANTS := {
 	&"team_fill": 38,
+	# Corner radius of a piece's main plate in pixels; -1 keeps each piece's own (7 to 12). The console look sets 6.
+	&"plate_radius": -1,
+	# Width of a plate's edge in pixels, for the plates that draw the plain 1px edge.
+	&"plate_border": 1,
 }
 
 ## Every colour key a theme may set on [constant THEME_TYPE], in the order
 ## [method theme_from] reads them.
 const COLOUR_KEYS: Array[StringName] = [
 	&"plate", &"plate_edge", &"text", &"dim", &"low", &"good", &"highlight", &"ink",
-	&"keycap", &"keycap_text", &"keycap_edge",
+	&"keycap", &"keycap_text", &"keycap_edge", &"accent", &"faint", &"track", &"shade", &"field",
 ]
 
 ## What a piece does while a cover meets its footprint.
@@ -177,10 +188,42 @@ func colour(key: StringName) -> Color:
 	var known: Variant = _colours.get(key)
 	if known != null:
 		return known
-	var found: Color = get_theme_color(key, THEME_TYPE) if has_theme_color(key, THEME_TYPE) else DEFAULTS.get(key, Color.WHITE)
+	var found := theme_colour(self, key)
 	if is_inside_tree():
 		_colours[key] = found
 	return found
+
+
+## [param key] from the theme on [param control] (type [constant THEME_TYPE]), else [constant DEFAULTS]. The one lookup
+## the widgets that are not pieces use, so a theme set on a HUD root reaches all of them and a swap shows at once.
+static func theme_colour(control: Control, key: StringName) -> Color:
+	if control.has_theme_color(key, THEME_TYPE):
+		return control.get_theme_color(key, THEME_TYPE)
+	return DEFAULTS.get(key, Color.WHITE)
+
+
+## A widget's own colour [param own] when a game set one (alpha above zero), else [param key] from the theme. An
+## unset export is [code]Color(0, 0, 0, 0)[/code]: that is what makes the theme the default and the export the override.
+static func themed(control: Control, own: Color, key: StringName) -> Color:
+	return own if own.a > 0.0 else theme_colour(control, key)
+
+
+## A theme constant of [constant THEME_TYPE] by name, else [param fallback].
+static func theme_number(control: Control, key: StringName, fallback: int) -> int:
+	if control.has_theme_constant(key, THEME_TYPE):
+		return control.get_theme_constant(key, THEME_TYPE)
+	return fallback
+
+
+## [param own] radius, or the theme's `plate_radius` when it sets one.
+static func themed_radius(control: Control, own: int) -> int:
+	var r := theme_number(control, &"plate_radius", -1)
+	return own if r < 0 else r
+
+
+## The plate corner radius: the theme's `plate_radius` when it sets one, else [param own].
+func plate_corner(own: int) -> int:
+	return themed_radius(self, own)
 
 
 ## A theme constant by name: the theme's, or [constant DEFAULT_CONSTANTS].
@@ -313,6 +356,8 @@ func ink_plate(rect: Rect2, fill: Color = Color(0, 0, 0, -1), radius: int = 7, e
 	var bg := colour(&"plate") if fill.a < 0.0 else fill
 	var line := colour(&"plate_edge") if edge.a < 0.0 else edge
 	var width := edge_width if line.a > 0.0 else 0
+	if width == 1:
+		width = theme_number(self, &"plate_border", 1)
 	# Most plates a frame repeat last frame's look: write the box only when its look changed.
 	if bg != _plate_bg or radius != _plate_radius or line != _plate_line or width != _plate_width:
 		_plate_bg = bg

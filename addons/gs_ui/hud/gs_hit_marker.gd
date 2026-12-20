@@ -15,8 +15,9 @@ extends GSHudPiece
 
 @export_range(0.05, 2.0, 0.01) var hit_sec: float = 0.28
 @export_range(0.05, 2.0, 0.01) var kill_sec: float = 0.6
-@export var hit_colour: Color = Color.WHITE
-@export var headshot_colour: Color = Color(1.0, 0.9, 0.6)
+## Transparent (the default) takes the theme: text for a hit, highlight for a headshot.
+@export var hit_colour: Color = Color(0, 0, 0, 0)
+@export var headshot_colour: Color = Color(0, 0, 0, 0)
 
 var age: float = 99.0
 var life: float = 0.28
@@ -76,10 +77,10 @@ func _draw() -> void:
 	var gap := (9.0 if kill else 7.0) * pop
 	var reach := gap + (16.0 if kill else 10.0) * pop
 	var thick := 4.0 if kill else 2.5
-	var tint := colour(&"low") if kill else (headshot_colour if headshot else hit_colour)
+	var tint := colour(&"low") if kill else (themed(self, headshot_colour, &"highlight") if headshot else themed(self, hit_colour, &"text"))
 	for d in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
 		var v: Vector2 = (d as Vector2).normalized()
-		draw_line(c + v * (gap - 1.0), c + v * (reach + 1.0), Color(0.0, 0.0, 0.0, 0.55 * a), thick + 2.5, true)
+		draw_line(c + v * (gap - 1.0), c + v * (reach + 1.0), Color(colour(&"ink"), 0.55 * a), thick + 2.5, true)
 		draw_line(c + v * gap, c + v * reach, Color(tint, a), thick, true)
 
 
