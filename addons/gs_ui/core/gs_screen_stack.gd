@@ -29,6 +29,9 @@ const SERVICE := &"gs_screen_stack"
 signal screen_pushed(id: StringName)
 signal screen_popped(id: StringName)
 
+## [method set_ui_theme] swapped the look.
+signal ui_theme_changed(theme: GSUiTheme)
+
 ## The top screen changed for any reason. What a game binds to when it wants to know
 ## whether a menu is open.
 signal top_changed(id: StringName)
@@ -46,7 +49,9 @@ signal menu_state_changed(any_open: bool)
 
 @export_group("Theme")
 
-## Generated and applied on ready when [member theme] is not already set.
+## Generated and applied on ready when [member theme] is not already set. Null uses
+## [method GSUiTheme.default_theme], the console look; assign [method GSUiTheme.dark], a
+## `.tres` or your own to restyle every screen, and call [method set_ui_theme] to swap it live.
 @export var ui_theme: GSUiTheme = null
 
 @export_group("Service")
@@ -117,7 +122,7 @@ func setup() -> GSResult:
 
 	if theme == null:
 		if ui_theme == null:
-			ui_theme = GSUiTheme.dark()
+			ui_theme = GSUiTheme.default_theme()
 		theme = ui_theme.build(config.scale)
 
 	if register_service:
@@ -130,6 +135,28 @@ func setup() -> GSResult:
 
 	_apply_mouse()
 	return GSResult.success(null)
+
+
+# --- Theme -----------------------------------------------------------------
+
+## The theme the stack was built from; never null once set up. Null before, so a screen
+## that is not on a stack asks [method GSUiTheme.default_theme].
+func current_ui_theme() -> GSUiTheme:
+	return ui_theme if ui_theme != null else GSUiTheme.default_theme()
+
+
+## Swaps the look of every screen now: rebuilds the [Theme] and tells each registered screen
+## (its [method GSScreen._on_ui_theme]), so a table or a form that holds its own styles
+## restyles too. [param t] null goes back to [method GSUiTheme.default_theme].
+func set_ui_theme(t: GSUiTheme) -> void:
+	ui_theme = t if t != null else GSUiTheme.default_theme()
+	var unit := config.scale if config != null else 1.0
+	theme = ui_theme.build(unit)
+	for id in _registered:
+		var screen: GSScreen = _registered[id]
+		if screen != null and is_instance_valid(screen):
+			screen.notify_ui_theme(ui_theme)
+	ui_theme_changed.emit(ui_theme)
 
 
 # --- Registration ----------------------------------------------------------

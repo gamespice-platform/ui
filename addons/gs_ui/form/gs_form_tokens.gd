@@ -28,6 +28,9 @@ var good := Color(0.40, 0.84, 0.55)
 var shadow := Color(0, 0, 0, 0.35)
 
 var radius := 10
+## Console chrome: controls rest with a frame colour of [member frame] and no fill under a ghost button.
+var flat := false
+var frame := Color(1, 1, 1, 0.07)
 var font_body := 15
 var font_small := 12
 var font_section := 16
@@ -60,15 +63,52 @@ static func light() -> GSFormTokens:
 	return t
 
 
+## The console's look: a near-black card, black-tinted fields with a faint frame, ghost buttons, an
+## ice-blue accent, a deep shadow. The same numbers as [method GSUiTheme.console], which is the
+## source of truth; this is its form-kit spelling, and the selftest pins the two together.
+static func console() -> GSFormTokens:
+	return from_theme(GSUiTheme.console())
+
+
 ## Tokens in the colours and corner of an existing [GSUiTheme], so the form sits with a game's own screens.
+## A console-chrome theme ([member GSUiTheme.ghost_buttons]) also carries its card, field, frame and
+## shadow colours, so the settings form is the console panel and not a dark card beside it.
 static func from_theme(theme: GSUiTheme) -> GSFormTokens:
 	var t := GSFormTokens.light() if theme.text.v < 0.5 else GSFormTokens.dark()
+	if theme.ghost_buttons:
+		t.chrome_from(theme)
+		return t
 	t.accent = theme.accent
 	t.danger = theme.danger
 	t.good = theme.good
 	t.radius = clampi(int(theme.corner) + 6, 6, 18)
 	t.font_body = theme.font_size
 	return t
+
+
+## Copies a console-chrome theme's colours and radii onto the tokens.
+func chrome_from(theme: GSUiTheme) -> void:
+	var fill := Color(theme.background, theme.background.a * theme.panel_opacity)
+	bg = fill
+	card = fill
+	card_inner = Color(theme.background.lightened(0.08), 0.96)
+	field = theme.field_fill if theme.field_fill.a > 0.0 else theme.surface_pressed
+	field_hover = theme.row_hover
+	border = theme.field_outline if theme.field_outline.a > 0.0 else theme.outline
+	text = theme.text
+	text_dim = theme.header_colour()
+	text_faint = theme.text_faint
+	accent = theme.accent
+	accent_ink = theme.text_on_accent
+	danger = theme.danger
+	good = theme.good
+	shadow = theme.shadow_color if theme.shadow_color.a > 0.0 else shadow
+	is_dark = theme.text.v >= 0.5
+	radius = int(theme.chip_radius()) + 2
+	font_body = theme.font_size
+	font_small = maxi(8, theme.font_size - 2)
+	frame = theme.outline
+	flat = true
 
 
 ## A spacing step (0 to 6) in pixels at the current scale.
@@ -141,6 +181,8 @@ func build_theme() -> Theme:
 	th.set_color("font_color", "Label", text)
 
 	var ring := box(Color.TRANSPARENT, radius, accent, maxi(2, px(2.0)))
+	if flat:
+		ring = box(Color.TRANSPARENT, radius - 2, Color(accent, 0.7), 1)
 	ring.expand_margin_left = 1
 	ring.expand_margin_right = 1
 	ring.expand_margin_top = 1
@@ -158,14 +200,21 @@ func build_theme() -> Theme:
 		th.set_color("clear_button_color_pressed", kind, text)
 
 	for kind in ["Button", "OptionButton", "ColorPickerButton"]:
-		th.set_stylebox("normal", kind, _pad(box(field, radius - 2, border, 1), pad_h, pad_v))
-		th.set_stylebox("hover", kind, _pad(box(field_hover, radius - 2, border, 1), pad_h, pad_v))
-		th.set_stylebox("pressed", kind, _pad(box(card_inner, radius - 2, border, 1), pad_h, pad_v))
+		if flat:
+			th.set_stylebox("normal", kind, _pad(box(Color.TRANSPARENT, radius - 2, frame, 1), pad_h, pad_v))
+			th.set_stylebox("hover", kind, _pad(box(field_hover, radius - 2, frame, 1), pad_h, pad_v))
+			th.set_stylebox("pressed", kind, _pad(box(Color(accent, 0.2), radius - 2, Color(accent, 0.45), 1), pad_h, pad_v))
+			th.set_color("font_pressed_color", kind, accent)
+		else:
+			th.set_stylebox("normal", kind, _pad(box(field, radius - 2, border, 1), pad_h, pad_v))
+			th.set_stylebox("hover", kind, _pad(box(field_hover, radius - 2, border, 1), pad_h, pad_v))
+			th.set_stylebox("pressed", kind, _pad(box(card_inner, radius - 2, border, 1), pad_h, pad_v))
 		th.set_stylebox("disabled", kind, _pad(box(Color(field, 0.45), radius - 2, Color.TRANSPARENT, 0), pad_h, pad_v))
 		th.set_stylebox("focus", kind, ring)
 		th.set_color("font_color", kind, text)
 		th.set_color("font_hover_color", kind, text)
-		th.set_color("font_pressed_color", kind, text)
+		if not flat:
+			th.set_color("font_pressed_color", kind, text)
 		th.set_color("font_focus_color", kind, text)
 		th.set_color("font_disabled_color", kind, text_faint)
 	th.set_constant("h_separation", "OptionButton", sp(2))

@@ -131,6 +131,25 @@ func can_pop() -> bool:
 	return closable and _can_pop()
 
 
+## The look this screen draws in: its stack's [member GSScreenStack.ui_theme], else
+## [method GSUiTheme.default_theme] (the console look) when it is not on a stack.
+func ui_theme() -> GSUiTheme:
+	var owner_stack := get_parent() as GSScreenStack
+	if owner_stack != null:
+		return owner_stack.current_ui_theme()
+	return GSUiTheme.default_theme()
+
+
+## Called when the stack swaps its theme live. Override to restyle what the screen draws
+## itself (a table, a form); the [Theme] on the stack already restyles every plain control.
+func _on_ui_theme(_t: GSUiTheme) -> void:
+	pass
+
+
+func notify_ui_theme(t: GSUiTheme) -> void:
+	_on_ui_theme(t)
+
+
 func notify_pushed(owner_stack: Node) -> void:
 	stack = owner_stack
 	is_top = true

@@ -53,5 +53,9 @@ extends RefCounted
 # 31: GSWeaponIcons tags `scoped_bolt` (wooden) and `scoped_bolt_steel` (grey), the scoped bolt-action rifles.
 # 32: GSWinnerReveal entries take a "figure" (a Node3D model) stood on that place in a 3D stage of its own;
 #     figure_of(place), emote(place, id) (the figure's play_action, the emotes GameSpice User Avatar registers).
-const LEVEL := 32
+# 33: GSUiTheme.console() is the default look (GSUiTheme.default_theme()); new tokens (ghost_buttons, panel_opacity,
+#     border_bottom, radius_chip, shadow_*, row_hover, chip_alpha, header_text, tag_*); GSScreenStack.set_ui_theme(),
+#     ui_theme_changed; GSTableView.apply_theme() and the "tone" column key; GSSettingsPanel.look / set_look();
+#     GSScoreboardScreen.max_rows (0 = all) and look; GSFormTokens.console().
+const LEVEL := 33
 const OLDEST := 1

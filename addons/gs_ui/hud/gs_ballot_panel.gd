@@ -436,7 +436,7 @@ func _set_pointer(on: bool) -> void:
 
 func _theme() -> GSUiTheme:
 	if ui_theme == null:
-		ui_theme = GSUiTheme.dark()
+		ui_theme = GSUiTheme.default_theme()
 	return ui_theme
 
 

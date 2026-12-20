@@ -41,7 +41,17 @@ signal row_activated(index: int, row: Dictionary)
 ## Applied to a row whose dictionary carries `"highlight": true`. The local player.
 @export var highlight_colour: Color = Color(1.0, 0.85, 0.35, 1.0)
 
-## `[{"key": StringName, "title": String, "width": float, "align": int}, ...]`.
+@export_group("Look")
+
+## Draw a row under the mouse with [method GSUiTheme.row_hover_box]. Only has an effect once
+## [method apply_theme] has run; a table that was never themed draws what it always drew.
+@export var hover_rows: bool = true
+
+## `[{"key": StringName, "title": String, "width": float, "align": int, "tone": StringName}, ...]`.
+##
+## `tone` colours a cell by a level instead of the row colour: `&"ping"` reads the value as
+## milliseconds ([method GSUiTheme.ping_colour]), `&"team"` takes the row's `"team_colour"`
+## (a [Color]) when it has one. Both need [method apply_theme].
 ##
 ## `width` is a size flag ratio, not pixels: a column of names should take the slack, and a
 ## column that omits one gets an equal share. Zero means "shrink to the content" and is the
@@ -51,6 +61,36 @@ var columns: Array[Dictionary] = []
 
 var _rows: Array[Dictionary] = []
 var _grid: VBoxContainer = null
+var _look: GSUiTheme = null
+var _chip: StyleBoxFlat = null
+var _hover: StyleBoxFlat = null
+var _font: Font = null
+
+
+## A row that draws its own fill: the accent chip for your own row, a wash under the mouse.
+## An [HBoxContainer] still, so anything that walks the table by node finds what it always did.
+## Both boxes are shared by every row of the table; a row only holds references.
+class _Row extends HBoxContainer:
+	var rest: StyleBox = null
+	var over: StyleBox = null
+	var _hot: bool = false
+
+	func arm(rest_box: StyleBox, hover_box: StyleBox) -> void:
+		rest = rest_box
+		over = hover_box
+		if over != null:
+			mouse_filter = Control.MOUSE_FILTER_PASS
+			mouse_entered.connect(_set_hot.bind(true))  # perf-lint: allow dynamic_call wired once when the row is armed
+			mouse_exited.connect(_set_hot.bind(false))  # perf-lint: allow dynamic_call wired once when the row is armed
+
+	func _set_hot(on: bool) -> void:
+		_hot = on
+		queue_redraw()
+
+	func _draw() -> void:
+		var box: StyleBox = over if (_hot and over != null and rest == null) else rest
+		if box != null:
+			draw_style_box(box, Rect2(Vector2.ZERO, size))
 
 
 func _ready() -> void:
@@ -111,6 +151,44 @@ func clear() -> void:
 	_rebuild()
 
 
+## Takes the colours, the chip, the hover wash and the font from [param t]. The scoreboard
+## and any table that should look like the rest of the screens call this; a table that does
+## not keeps the plain look. Rebuilds the rows, so it is for a theme change, not a frame.
+func apply_theme(t: GSUiTheme, scale: float = 1.0) -> void:
+	_look = t
+	if t == null:
+		_chip = null
+		_hover = null
+		_font = null
+		return
+	header_colour = t.header_colour()
+	row_colour = t.text
+	highlight_colour = t.accent if t.chip_alpha > 0.0 else highlight_colour
+	_chip = t.row_chip_box(scale)
+	_hover = t.row_hover_box(scale) if hover_rows else null
+	for box in [_chip, _hover]:
+		if box != null:
+			box.expand_margin_left = 6.0 * scale
+			box.expand_margin_right = 6.0 * scale
+	_font = t.table_font()
+	_rebuild()
+
+
+func _tone_colour(column: Dictionary, row: Dictionary, value: Variant, fallback: Color) -> Color:  # perf-lint: allow untyped_array a row is a Dictionary the game owns
+	if _look == null:
+		return fallback
+	var tone: Variant = column.get("tone", null)
+	if tone == &"ping":
+		if value is int or value is float:
+			return _look.ping_colour(float(value))
+		return fallback
+	if tone == &"team":
+		var tint: Variant = row.get("team_colour", null)
+		if tint is Color:
+			return tint
+	return fallback
+
+
 func _rebuild() -> void:
 	_ensure_grid()
 
@@ -139,19 +217,22 @@ func _rebuild() -> void:
 			colour = highlight_colour
 
 		var line := _make_row()
+		var mine := bool(row.get("highlight", false)) and _chip != null
+		line.arm(_chip if mine else null, _hover)
 
 		for column in columns:
 			var key := StringName(str(column.get("key", "")))
 			if StringName(str(column.get("kind", ""))) == &"icon":
 				line.add_child(_make_icon(row.get(key, null), column))
 			else:
-				line.add_child(_make_cell(str(row.get(key, "")), colour, column))
+				var cell_colour := _tone_colour(column, row, row.get(key, ""), colour)
+				line.add_child(_make_cell(str(row.get(key, "")), cell_colour, column))
 
 		_grid.add_child(line)
 
 
-func _make_row() -> HBoxContainer:
-	var row := HBoxContainer.new()
+func _make_row() -> _Row:
+	var row := _Row.new()
 	row.add_theme_constant_override("separation", int(column_gap))
 	return row
 
@@ -175,6 +256,8 @@ func _make_cell(text: String, colour: Color, column: Dictionary) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", colour)
+	if _font != null:
+		label.add_theme_font_override("font", _font)
 	label.horizontal_alignment = int(
 		column.get("align", HORIZONTAL_ALIGNMENT_LEFT)
 	) as HorizontalAlignment
@@ -219,7 +302,7 @@ static func scoreboard_columns() -> Array[Dictionary]:
 		{"key": &"deaths", "title": "D", "align": HORIZONTAL_ALIGNMENT_RIGHT},
 		{"key": &"assists", "title": "A", "align": HORIZONTAL_ALIGNMENT_RIGHT},
 		{"key": &"score", "title": "Score", "align": HORIZONTAL_ALIGNMENT_RIGHT},
-		{"key": &"ping", "title": "Ping", "align": HORIZONTAL_ALIGNMENT_RIGHT},
+		{"key": &"ping", "title": "Ping", "align": HORIZONTAL_ALIGNMENT_RIGHT, "tone": &"ping"},
 	]
 
 
@@ -232,4 +315,5 @@ func describe() -> Dictionary:
 		"columns": keys,
 		"rows": _rows.size(),
 		"shown": visible_row_count(),
+		"themed": _look != null,
 	}

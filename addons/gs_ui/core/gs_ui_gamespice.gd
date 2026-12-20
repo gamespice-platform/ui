@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Gamespice's look, opt-in: the platform's tokens plus the few styleboxes a palette cannot express (glass card, primary glow, focus ring),
 ## shared by the web shell, GameSpice Menu and a game's server list. Values are the site's own (globals.css, brand.md, hue 14); dark only.
-## Nothing uses it unless asked: [method GSUiTheme.dark] stays the default.
+## Nothing uses it unless asked: [method GSUiTheme.console] is the default look; [method GSUiTheme.dark] stays available.
 
 # No log channel: values and styleboxes, nothing that can fail.
 

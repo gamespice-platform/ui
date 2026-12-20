@@ -89,7 +89,7 @@ func present(entries: Array, options: Dictionary = {}) -> GSResult:
 	if root == null:
 		_build()
 	var winner: Dictionary = entries[0]
-	var theme := palette if palette != null else GSUiTheme.dark()
+	var theme := palette if palette != null else GSUiTheme.default_theme()
 	title_label.text = String(options.get("title", "WINNER"))
 	name_label.text = String(winner.get("name", "?"))
 	name_label.add_theme_color_override("font_color", winner.get("colour", theme.text))
@@ -427,7 +427,7 @@ func _build() -> void:
 	add_child(_cover_timer)
 	if root != null:
 		return
-	var theme := palette if palette != null else GSUiTheme.dark()
+	var theme := palette if palette != null else GSUiTheme.default_theme()
 	root = Control.new()
 	root.name = "WinnerReveal"
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -166,10 +166,16 @@ func _add_settings_scroll(column: VBoxContainer) -> void:
 	# time is out of range for every keystroke but the last.
 	panel.live = false
 	panel.only_groups = groups
+	panel.look = ui_theme()
 	# Wide as the scroll area rather than as its own content: a settings row is a label and
 	# an editor, and an editor sized to its text is a column of ragged boxes.
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(panel)
+
+
+func _on_ui_theme(t: GSUiTheme) -> void:
+	if panel != null:
+		panel.set_look(t)
 
 
 ## Writes the panel's edits through to the source.

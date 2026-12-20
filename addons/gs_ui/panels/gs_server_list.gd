@@ -492,7 +492,7 @@ func _cell(text: String, dim: bool, width: float) -> Label:
 
 
 func _ping_colour(ping: int, online: bool) -> Color:
-	var tokens := GSUiGamespice.palette() if gamespice else GSUiTheme.dark()
+	var tokens := GSUiGamespice.palette() if gamespice else GSUiTheme.default_theme()
 	if not online or ping < 0:
 		return tokens.text_dim
 	if ping <= good_ping_ms:

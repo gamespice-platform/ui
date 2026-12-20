@@ -53,6 +53,22 @@ An absent column `width` is an equal share; zero means "shrink to the content" a
 
 An icon column (`"kind": &"icon"`, a `Texture2D` per row) puts an avatar beside a name; a row with no picture keeps the column's width, so the columns after it do not shift.
 
+## The console look is the default theme (API 33)
+
+`GSUiTheme.console()` is the in-game console's look: near-black panel at 0.88 opacity, 1px white-7% edge, 2px bottom edge, square top and round bottom, soft shadow, ghost buttons, dark inset fields, cyan accent. `GSUiTheme.default_theme()` returns it; `GSScreenStack.ui_theme` null means it. The scoreboard, settings and pause screens, and the settings form (`GSFormTokens.from_theme`) all read the same object, so one theme restyles all of them.
+
+| Token | Meaning |
+| --- | --- |
+| `ghost_buttons` | buttons are flat, washed on hover, accent when pressed; adds `GSPrimary` |
+| `panel_opacity`, `border_bottom`, `corner_top`, `shadow_color`, `shadow_size` | panel chrome; neutral defaults leave dark/light/space unchanged |
+| `radius_chip`, `radius_pill` | chip and solid-button radii (-1 derives from `corner`) |
+| `field_fill`, `field_outline` | inset field look (transparent falls back) |
+| `row_hover`, `chip_alpha` | table hover wash; own-row accent chip |
+| `header_text`, `text_faint`, `text_on_accent`, `mono_font` | header colour, faint text, ink on accent, the table font |
+| `tag_error`, `tag_warn`, `tag_good`, `tag_debug`, `tag_trace`, `tag_stamp`, `tag_chip_ink`, `tag_hint`, `tag_more` | level colours (ping, ERR, WRN, ...) |
+
+Switch at runtime with `GSScreenStack.set_ui_theme(theme)` (null is the default; `ui_theme_changed` fires and screens get `_on_ui_theme`). A game overrides by assigning a `GSUiTheme` resource (`.tres`) to `GSScreenStack.ui_theme`, or `GSScoreboardScreen.look` / `GSSettingsPanel.look` for one screen. `GSTableView.apply_theme(theme)` styles a table; a column key `"tone": &"ping"` colours by level, `&"team"` by the row's `"team_colour"`. `GSScoreboardScreen.max_rows` is 0 (all rows) unless set.
+
 ## The server list and the Gamespice look (API 24)
 
 `GSServerList` is the window GameSpice Browser deliberately does not ship: a heading, a search, an address box, one focusable row per server and a Join button. Rows are dictionaries in `GSBrowserEntry.to_row()`'s keys, so it names nothing outside GameSpice Core.
@@ -61,7 +77,7 @@ An icon column (`"kind": &"icon"`, a `Texture2D` per row) puts an avatar beside 
 - **Rows are kept by address and updated in place.** A refresh lands every second or so; rebuilding the rows would drop a pad's focus on every one.
 - **A phone width stacks the columns** (`compact_below`, 0 never). `max_rows` 0 draws every row.
 
-`GSUiGamespice` is the platform's look, opt-in: the tokens, the glass card, the focus ring, the primary button's glow, list rows and `fit_factor` (how far to scale a canvas so a card reads at desktop size on a phone). The web shell's `TmcShellStyle` and GameSpice Menu's `gamespice` theme use the same values. `GSUiTheme.dark()` stays the default; nothing changes for a game that does not ask.
+`GSUiGamespice` is the platform's look, opt-in: the tokens, the glass card, the focus ring, the primary button's glow, list rows and `fit_factor` (how far to scale a canvas so a card reads at desktop size on a phone). The web shell's `TmcShellStyle` and GameSpice Menu's `gamespice` theme use the same values. `GSUiTheme.console()` is the default look of the stack (see below); `dark()`, `light()` and `space()` stay.
 
 ## The chat box
 

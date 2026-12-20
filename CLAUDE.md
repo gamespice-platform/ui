@@ -83,7 +83,7 @@ Also requires **GameSpice Profile** (`GSProfileSet`, `GSProfile`, `GSProfileRunt
 
 | To change | Where |
 | --- | --- |
-| What the interface looks like | assign a `Theme`, or `GSUiTheme` with a palette |
+| What the interface looks like | assign a `Theme`, or a `GSUiTheme` resource to `GSScreenStack.ui_theme` (default `GSUiTheme.console()`); live `set_ui_theme()` |
 | A screen | `GSScreen` subclass registered on a `GSScreenStack` |
 | What a HUD number shows | a `Callable` on `GSHudWidget` / `GSStatBar` / `GSCrosshair` |
 | The scoreboard's rows and columns | `GSScoreboardScreen.row_fn` / `columns`; `GSTableView.scoreboard_columns()` for the standard ones |

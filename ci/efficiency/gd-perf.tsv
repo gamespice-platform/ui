@@ -302,8 +302,6 @@ addons/gs_ui/screens/gs_scoreboard_screen.gd::refresh::alloc	1
 addons/gs_ui/screens/gs_scoreboard_screen.gd::refresh::dynamic_call	1
 addons/gs_ui/screens/gs_settings_screen.gd::apply::alloc	2
 addons/gs_ui/screens/gs_settings_screen.gd::apply::dynamic_call	2
-addons/gs_ui/screens/gs_winner_reveal.gd::_pose::untyped_array	1
 addons/gs_ui/screens/gs_winner_reveal.gd::describe::untyped_array	1
 addons/gs_ui/screens/gs_winner_reveal.gd::present::alloc	1
-addons/gs_ui/screens/gs_winner_reveal.gd::present::dynamic_call	2
-addons/gs_ui/screens/gs_winner_reveal.gd::present::untyped_array	3
+addons/gs_ui/screens/gs_winner_reveal.gd::present::untyped_array	2

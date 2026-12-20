@@ -34,6 +34,28 @@ var _wait := SETTLE
 var _done := false
 
 
+func _build_scoreboard() -> void:
+	# The Tab scoreboard in the console look: dim header, accent chip on your own row, pings
+	# as levels, a hover wash on the second row.
+	var board := GSScoreboardScreen.new()
+	board.title_text = "Rooftops  -  round 3 of 8"
+	board.columns = [
+		{"key": &"name", "title": "Player", "width": 3.0},
+		{"key": &"team", "title": "Team", "tone": &"team"},
+		{"key": &"kills", "title": "K", "align": HORIZONTAL_ALIGNMENT_RIGHT},
+		{"key": &"deaths", "title": "D", "align": HORIZONTAL_ALIGNMENT_RIGHT},
+		{"key": &"ping", "title": "Ping", "align": HORIZONTAL_ALIGNMENT_RIGHT, "tone": &"ping"},
+	]
+	board.row_fn = func() -> Array:
+		return [
+			{&"name": "Ada", &"team": "Blue", &"kills": 21, &"deaths": 4, &"ping": 34, "highlight": true, "team_colour": Color(0.36, 0.78, 1.0)},
+			{&"name": "Bo", &"team": "Red", &"kills": 17, &"deaths": 9, &"ping": 88, "team_colour": Color(1.0, 0.48, 0.48)},
+			{&"name": "Cy", &"team": "Blue", &"kills": 9, &"deaths": 12, &"ping": 140, "team_colour": Color(0.36, 0.78, 1.0)},
+			{&"name": "Di", &"team": "Red", &"kills": 3, &"deaths": 15, &"ping": 260, "team_colour": Color(1.0, 0.48, 0.48)},
+		]
+	_stack.register(board)
+
+
 func _initialize() -> void:
 	GSLog.set_level(GSLog.Level.ERROR)
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
@@ -66,9 +88,12 @@ func _initialize() -> void:
 	settings.build(GSUiConfig.new())
 	_stack.register(settings)
 
+	_build_scoreboard()
+
 	_build_hud()
 
 	_shots = [
+		{"id": &"scoreboard", "file": "scoreboard.png"},
 		{"id": &"pause", "file": "pause.png"},
 		{"id": &"settings", "file": "settings.png"},
 		# Nothing, so the HUD behind the stack is what is drawn.

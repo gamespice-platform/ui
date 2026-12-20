@@ -50,6 +50,10 @@ var _config: GSConfig = null
 ## The form that draws the rows; the panel is its adapter to a [GSConfig].
 var form: GSUiForm = null
 
+## The look the rows are drawn in. Null is [method GSUiTheme.default_theme], the console look.
+## Set it before [method bind], or call [method set_look] to restyle a built panel.
+var look: GSUiTheme = null
+
 ## key -> int enum option names, for enums stored as an index.
 var _index_enums: Dictionary = {}
 
@@ -110,6 +114,7 @@ func bind(config: GSConfig) -> GSResult:
 	form = GSUiForm.new()
 	form.name = "Form"
 	form.chrome = false
+	form.tokens = GSFormTokens.from_theme(look if look != null else GSUiTheme.default_theme())
 	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(form)
 	var built := form.build(schema, values)
@@ -225,6 +230,13 @@ func _edited(key: String, value: Variant) -> void:
 
 
 # --- Applying --------------------------------------------------------------
+
+## Restyles the panel in [param t]; every edit already typed is kept. Null is the default.
+func set_look(t: GSUiTheme) -> void:
+	look = t
+	if form != null:
+		form.set_tokens(GSFormTokens.from_theme(look if look != null else GSUiTheme.default_theme()))
+
 
 ## Writes the pending edits to the config and validates it.
 ##

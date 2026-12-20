@@ -70,6 +70,10 @@ GameSpice UI ships no textures, fonts or nine-patches and knows nothing about Ga
 | `GSBindingsPanel` | Rebinding with conflict detection, in a file that survives a restart. |
 | `GSInputBinding` | One binding as text (`"Y"`, `"Shift+A"`, `"Mouse 1"`) and back. |
 
+## Theme
+
+The default look is the console's (`GSUiTheme.console()`). Restyle every screen, the Tab scoreboard and the settings form with one `GSUiTheme` resource on `GSScreenStack.ui_theme`, or live with `set_ui_theme()`; tokens are listed in [docs/hud.md](docs/hud.md#the-console-look-is-the-default-theme-api-33).
+
 ## Settings panel
 
 `GSSettingsPanel` reads the `@export` annotations the config already has (keys, types, ranges, enum choices, groups) and builds the controls, so a screen never drifts from the config. It skips `sensitive_keys()`, since secrets end up in screenshots. Edits are held until `apply()`, and an invalid set is rolled back entirely.

@@ -35,9 +35,18 @@ var columns: Array[Dictionary] = []
 ## Seconds between refreshes while it is open.
 var refresh_sec: float = 0.5
 
+## Rows drawn at most; 0 draws every row the game gives. The panel grows with them.
+var max_rows: int = 0
+
+## Looks like the rest of the screens: the stack's [member GSScreenStack.ui_theme], the console
+## look unless the game chose another. Set a [GSUiTheme] here to give the scoreboard its own;
+## [method _on_ui_theme] re-applies when the stack swaps its theme live.
+var look: GSUiTheme = null
+
 var table: GSTableView = null
 var _title: Label = null
 var _since: float = 0.0
+var _applied: GSUiTheme = null
 
 
 func _screen_id() -> StringName:
@@ -79,13 +88,34 @@ func _build() -> void:
 
 	_title = Label.new()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.theme_type_variation = &"GSDim"
 	column.add_child(_title)
 
 	table = GSTableView.new()
-	table.max_rows = 32
+	table.max_rows = max_rows
 	table.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(table)
 	table.set_columns(columns if not columns.is_empty() else GSTableView.scoreboard_columns())
+	_apply_look()
+
+
+## The theme this scoreboard draws with: [member look], else the stack's.
+func scoreboard_theme() -> GSUiTheme:
+	return look if look != null else ui_theme()
+
+
+func _apply_look() -> void:
+	var t := scoreboard_theme()
+	if t == _applied or table == null:
+		return
+	_applied = t
+	table.max_rows = max_rows
+	table.apply_theme(t)
+
+
+func _on_ui_theme(_t: GSUiTheme) -> void:
+	_applied = null
+	_apply_look()
 
 
 func _on_push() -> void:
@@ -105,6 +135,7 @@ func refresh() -> void:
 	_since = 0.0
 	_build()
 	_title.text = title_text
+	_apply_look()
 	if not columns.is_empty():
 		table.set_columns(columns)
 	if row_fn.is_valid():
@@ -118,4 +149,8 @@ func refresh() -> void:
 
 
 func describe() -> Dictionary:
-	return {"title": title_text, "rows": table.row_count() if table != null else 0}
+	return {
+		"title": title_text,
+		"rows": table.row_count() if table != null else 0,
+		"themed": _applied != null,
+	}
