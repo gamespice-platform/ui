@@ -68,6 +68,17 @@ func set_policy(emoji: bool, links: bool) -> void:
 	links_allowed = links
 
 
+## Follows a GameSpice Chat client (duck-typed: [code]emoji_allowed[/code], [code]links_allowed[/code], [signal policy_changed]):
+## the policy the server hands a joining client reaches this box with no call from the game. Call it once.
+func follow_client(client: Object) -> void:
+	if client == null or not client.has_signal(&"policy_changed"):
+		return
+	var apply := func() -> void: # perf-lint: allow all event-driven, once per policy change
+		set_policy(bool(client.get(&"emoji_allowed")), bool(client.get(&"links_allowed")))
+	client.connect(&"policy_changed", apply)
+	apply.call()
+
+
 ## Whether emoji may be typed and picked now: this box's own switch AND the server's policy.
 func emoji_allowed() -> bool:
 	return emoji_enabled and _emoji_policy

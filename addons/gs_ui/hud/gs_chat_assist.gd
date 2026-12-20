@@ -91,13 +91,13 @@ func _label_for(id: StringName) -> String:
 	return "All" if id == &"" else GSChatParts.label_of(_window.channels, id)
 
 
-## Puts the tab row, suggest strip and picker where the open box is: [param above] is how far over the entry line the history reaches.
+## Puts the tab row, suggest strip and picker where the open box is (this node fills the window, so its y runs from the window's top): [param above] is how far over the entry line the history reaches.
 func layout(above: float, entry_height: float, width: float) -> void:
-	_tabs.position = Vector2(0.0, -(above + entry_height + TAB_HEIGHT + 2.0))
-	_suggest_box.position = Vector2(0.0, -(entry_height + 26.0))
+	_tabs.position = Vector2(0.0, size.y - (above + entry_height + TAB_HEIGHT + 2.0))
+	_suggest_box.position = Vector2(0.0, size.y - (entry_height + 26.0))
 	_suggest_box.size = Vector2(width, 24.0)
 	if _picker != null:
-		_picker.position = Vector2(width - _picker.size.x, -(entry_height + _picker.size.y + 4.0))
+		_picker.position = Vector2(width - _picker.size.x, size.y - (entry_height + _picker.size.y + 4.0))
 
 
 ## Called when the policy or the open state changes.

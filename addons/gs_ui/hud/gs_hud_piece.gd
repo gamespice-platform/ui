@@ -355,6 +355,9 @@ func ink_plate(rect: Rect2, fill: Color = Color(0, 0, 0, -1), radius: int = 7, e
 		_plate_box = box
 	var bg := colour(&"plate") if fill.a < 0.0 else fill
 	var line := colour(&"plate_edge") if edge.a < 0.0 else edge
+	# Plates of a real size follow the theme's corner radius; the small inner pips and highlights keep theirs.
+	if radius >= 6:
+		radius = themed_radius(self, radius)
 	var width := edge_width if line.a > 0.0 else 0
 	if width == 1:
 		width = theme_number(self, &"plate_border", 1)

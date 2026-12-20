@@ -375,7 +375,7 @@ func _apply_open_state() -> void:
 	if _assist != null:
 		_assist.apply_state(_open, emoji_allowed())
 		_assist.rebuild_tabs(channels, _filter)
-		_assist.layout(float(history_lines) * (line_height + line_gap), entry_height, width)
+		place_tabs(maxi(_history_view.line_count() if _history_view != null else 1, 1))
 
 	if _prompt != null:
 		GSChatParts.set_prompt(_prompt, channels, _channel)
@@ -703,6 +703,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED and _feed != null:
 		_refresh_font()
 		_box = null
+
+
+## Seats the tab row on the history it now has: the log shrinks to its rows, so the tabs follow its top edge.
+func place_tabs(rows: int) -> void:
+	if _assist != null:
+		_assist.layout(float(rows) * (line_height + line_gap), entry_height, width)
 
 
 func _on_filter(id: StringName) -> void:

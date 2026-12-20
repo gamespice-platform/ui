@@ -111,7 +111,7 @@ Pass the channel with `add_said(speaker, text, colour, text_colour, channel)` an
 
 ### Emoji and links are the server's policy
 
-The window starts with emoji on and links off (what an older server implies). A game forwards the server's policy: `window.set_policy(client.emoji_allowed, client.links_allowed)` after `GSChatClient.apply_policy(wire)` (see gs-chat). With emoji off the picker and suggestions hide and `submitted` never carries one. Shortcodes (`GSChatEmoji`, about 120 names) expand before the line is sent, so the server only sees characters.
+The window starts with emoji on and links off (what an older server implies). With GameSpice Chat one call, `window.follow_client(client)`, is all a game does: the router puts the policy first in the joining client's backlog (`policy_in_backlog`), `GSChatClient.receive_backlog` applies it and `policy_changed` reaches the window. Any other source calls `window.set_policy(emoji, links)`. With emoji off the picker and suggestions hide and `submitted` never carries one. Shortcodes (`GSChatEmoji`, about 120 names) expand before the line is sent, so the server only sees characters.
 
 Emoji are drawn through a font fallback: a `SystemFont` over the platform's colour emoji faces. A web export has no system fonts, so a game ships an emoji font and sets `GSUiTheme.emoji_font` (stored as the `emoji` font of the `GSChat` theme type); the addon ships no art.
 

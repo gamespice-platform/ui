@@ -80,6 +80,7 @@ static func show_history(window: GSChatWindow, view: GSFeedView, rows: Array, sc
 	# holding five drew them at the top with a gap over the entry.
 	var shown := maxi(view.line_count(), 1)
 	view.offset_top = -(float(shown) * (window.line_height + window.line_gap) + window.entry_height)
+	window.place_tabs(shown)
 	view.queue_redraw()
 
 

@@ -98,5 +98,26 @@ func _test_chat_modern() -> void:
 	_check(GSHudPiece.theme_colour(chat, &"accent") != before or GSUiTheme.dark().accent == GSUiTheme.console().accent,
 		"a runtime theme swap changes the colours the chat draws with")
 
+	_test_follow_client(chat)
+
 	chat.queue_free()
 	_done()
+
+
+## follow_client: the policy a server hands a joining client reaches the box by itself.
+func _test_follow_client(chat: GSChatWindow) -> void:
+	var stub := _PolicyStub.new()
+	chat.follow_client(stub)
+	stub.emoji_allowed = false
+	stub.policy_changed.emit()
+	_check(not chat.emoji_allowed(), "follow_client: a client's policy_changed turns emoji off in the box")
+	stub.emoji_allowed = true
+	stub.links_allowed = true
+	stub.policy_changed.emit()
+	_check(chat.emoji_allowed() and chat.links_allowed, "and back on, with links")
+
+
+class _PolicyStub extends RefCounted:
+	signal policy_changed()
+	var emoji_allowed: bool = true
+	var links_allowed: bool = false

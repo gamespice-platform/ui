@@ -157,14 +157,14 @@ func _draw_weight(area: Rect2) -> void:
 	var share := _carried / _limit
 	var tone := colour(&"low") if share > 1.0 else (colour(&"highlight") if share > 0.8 else colour(&"good"))
 	# Its own plate: the readout sits over whatever the world is, and bare text there was unreadable.
-	ink_plate(Rect2(area.position - Vector2(6.0, 4.0), area.size + Vector2(12.0, 8.0)), Color(0.04, 0.06, 0.1, 0.62), 7, Color(0, 0, 0, 0), 0)
+	ink_plate(Rect2(area.position - Vector2(6.0, 4.0), area.size + Vector2(12.0, 8.0)), Color(colour(&"shade"), 0.62), 7, Color(0, 0, 0, 0), 0)
 	ink_text(Vector2(area.position.x, area.position.y + 12.0), "WEIGHT", 12, colour(&"dim"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
 	ink_text(Vector2(area.position.x + 62.0, area.position.y + 12.0), weight_text(), 13, tone, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
 	var pack := pack_text()
 	if pack != "":
 		ink_text(Vector2(area.position.x, area.position.y + 12.0), pack, 12, colour(&"dim"), HORIZONTAL_ALIGNMENT_RIGHT, area.size.x, 4)
 	var bar := Rect2(area.position.x, area.end.y - 6.0, area.size.x, 6.0)
-	ink_plate(bar, Color(0.0, 0.0, 0.0, 0.5), 3, Color(0, 0, 0, 0), 0)
+	ink_plate(bar, colour(&"track"), 3, Color(0, 0, 0, 0), 0)
 	var fill := Rect2(bar.position, Vector2(bar.size.x * clampf(_shown_share, 0.0, 1.0), bar.size.y))
 	if fill.size.x >= 3.0:
 		ink_plate(fill, tone, 3, Color(0, 0, 0, 0), 0)
@@ -238,7 +238,7 @@ func _draw_slot(slot: Dictionary, rect: Rect2, lift: float) -> void:
 	var fill := clampf(float(slot.get("fill", 0.0)), 0.0, 1.0)
 	if fill > 0.0:
 		var track := Rect2(rect.position.x + 8.0, rect.end.y - 5.0, rect.size.x - 16.0, 3.0)
-		draw_rect(track, Color(0.0, 0.0, 0.0, 0.45))
+		draw_rect(track, colour(&"track"))
 		draw_rect(Rect2(track.position, Vector2(track.size.x * fill, track.size.y)), accent)
 
 	var text := "" if fill > 0.0 else str(slot.get("text", ""))
