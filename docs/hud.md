@@ -59,6 +59,7 @@ An icon column (`"kind": &"icon"`, a `Texture2D` per row) puts an avatar beside 
 
 | Token | Meaning |
 | --- | --- |
+| `title_bar` | the Tab scoreboard's title is a header bar: small accent capitals left, player count right, hairline (API 36) |
 | `ghost_buttons` | buttons are flat, washed on hover, accent when pressed; adds `GSPrimary` |
 | `panel_opacity`, `border_bottom`, `corner_top`, `shadow_color`, `shadow_size` | panel chrome; neutral defaults leave dark/light/space unchanged |
 | `radius_chip`, `radius_pill` | chip and solid-button radii (-1 derives from `corner`) |

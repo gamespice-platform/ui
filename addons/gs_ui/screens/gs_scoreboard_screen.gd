@@ -43,14 +43,23 @@ var max_rows: int = 0
 ## [method _on_ui_theme] re-applies when the stack swaps its theme live.
 var look: GSUiTheme = null
 
+signal _count_changed(count: int)
+
 var table: GSTableView = null
 var _title: Label = null
+var _count: Label = null
+var _rule: HSeparator = null
+var _counted: int = -1
 var _since: float = 0.0
 var _applied: GSUiTheme = null
 
 
 func _screen_id() -> StringName:
 	return &"scoreboard"
+
+
+func _init() -> void:
+	_count_changed.connect(_write_count)
 
 
 func _ready() -> void:
@@ -86,10 +95,17 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	margin.add_child(column)
 
+	var head := HBoxContainer.new()
+	column.add_child(head)
 	_title = Label.new()
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.theme_type_variation = &"GSDim"
-	column.add_child(_title)
+	head.add_child(_title)
+	_count = Label.new()
+	_count.theme_type_variation = &"GSFaint"
+	head.add_child(_count)
+	_rule = HSeparator.new()
+	column.add_child(_rule)
 
 	table = GSTableView.new()
 	table.max_rows = max_rows
@@ -111,6 +127,24 @@ func _apply_look() -> void:
 	_applied = t
 	table.max_rows = max_rows
 	table.apply_theme(t)
+	_style_title(t)
+
+
+## The title as [member GSUiTheme.title_bar] asks for it: a header bar, or a centred line.
+func _style_title(t: GSUiTheme) -> void:
+	var bar := t.title_bar
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if bar else HORIZONTAL_ALIGNMENT_CENTER
+	_title.uppercase = bar
+	if bar:
+		_title.add_theme_color_override(&"font_color", t.accent)
+	else:
+		_title.remove_theme_color_override(&"font_color")
+	_count.visible = bar
+	_rule.visible = bar
+	var line := StyleBoxLine.new()
+	line.color = t.row_hover
+	line.thickness = 1
+	_rule.add_theme_stylebox_override(&"separator", line)
 
 
 func _on_ui_theme(_t: GSUiTheme) -> void:
@@ -146,6 +180,20 @@ func refresh() -> void:
 				if row is Dictionary:
 					typed.append(row)
 			table.set_rows(typed)
+			_show_count(typed.size())
+
+
+## Raises [signal _count_changed] only when the player count moves, so the label's text is
+## built on that event and never on the refresh path.
+func _show_count(n: int) -> void:
+	if n == _counted:
+		return
+	_counted = n
+	_count_changed.emit(n)
+
+
+func _write_count(n: int) -> void:
+	_count.text = "%d player%s" % [n, "" if n == 1 else "s"]  # perf-lint: allow string_build only when the count changes
 
 
 func describe() -> Dictionary:

@@ -72,6 +72,9 @@ extends Resource
 ## True draws a button as a ghost: no fill or frame at rest, [member row_hover] under the
 ## mouse, an [member accent] wash when pressed. False is the filled button of [method dark].
 @export var ghost_buttons: bool = false
+## A screen's title is a header bar, the console's: small accent capitals on the left, a dim
+## count on the right and a hairline under them. Off: a centred dim line.
+@export var title_bar: bool = false
 ## Fill of a text field and a slider track; transparent uses [member surface_pressed].
 @export var field_fill: Color = Color(0, 0, 0, 0)
 ## The frame of a field; transparent uses [member outline].
@@ -169,6 +172,7 @@ static func console() -> GSUiTheme:
 	theme.shadow_color = Color(0, 0, 0, 0.45)
 	theme.shadow_size = 18
 	theme.ghost_buttons = true
+	theme.title_bar = true
 	theme.field_fill = Color(0, 0, 0, 0.28)
 	theme.field_outline = Color(1, 1, 1, 0.08)
 	theme.row_hover = Color(1, 1, 1, 0.07)
@@ -566,6 +570,7 @@ func describe() -> Dictionary:
 		"corner": corner,
 		"custom_font": font != null,
 		"ghost_buttons": ghost_buttons,
+		"title_bar": title_bar,
 		"panel_opacity": panel_opacity,
 		"hud_plate_radius": hud_plate_radius,
 		"hud_mono": hud_mono,

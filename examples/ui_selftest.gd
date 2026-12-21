@@ -1,4 +1,4 @@
-extends "selftest/chat_modern_checks.gd"
+extends "selftest/scoreboard_title_checks.gd"
 
 ## Exercises everything in gs-ui, offline and headless.
 ##
@@ -13,7 +13,7 @@ extends "selftest/chat_modern_checks.gd"
 ## screen stack has to keep in agreement, a settings panel that must never show a
 ## secret, and a rebinder that must never leave an action bound to nothing.
 
-const CHECKS := 595
+const CHECKS := 609
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
@@ -137,6 +137,7 @@ func _test_scoreboard_screen() -> void:
 	var second_row := board.table._grid.get_child(2)
 	_check(second_row.get_child(0) is TextureRect and (second_row.get_child(0) as TextureRect).texture == null,
 		"and a player with none keeps the column's width")
+	_check_title_bar(board)
 
 	stack.queue_free()
 	_done()
