@@ -8,6 +8,7 @@ extends Control
 signal filter_changed(channel: StringName)
 
 const TAB_HEIGHT := 22.0
+const PICKER_SIZE := Vector2(316.0, 160.0)
 
 var _window: GSChatWindow = null
 var _entry: LineEdit = null
@@ -16,6 +17,8 @@ var _suggest: Label = null
 var _suggest_box: PanelContainer = null
 var _picker: PanelContainer = null
 var _picker_button: Button = null
+var _picker_scroll: ScrollContainer = null
+var _above := 0.0
 var _picks: PackedStringArray = PackedStringArray()
 var _font: Font = null
 
@@ -93,11 +96,24 @@ func _label_for(id: StringName) -> String:
 
 ## Puts the tab row, suggest strip and picker where the open box is (this node fills the window, so its y runs from the window's top): [param above] is how far over the entry line the history reaches.
 func layout(above: float, entry_height: float, width: float) -> void:
+	_above = above
 	_tabs.position = Vector2(0.0, size.y - (above + entry_height + TAB_HEIGHT + 2.0))
 	_suggest_box.position = Vector2(0.0, size.y - (entry_height + 26.0))
 	_suggest_box.size = Vector2(width, 24.0)
 	if _picker != null:
-		_picker.position = Vector2(width - _picker.size.x, size.y - (entry_height + _picker.size.y + 4.0))
+		_place_picker(entry_height, width)
+
+
+## The picker sits on the history, right-aligned and just over the entry line, never wider than the box. The tab row
+## rides up over it when the history is short, so the picker never covers the channel tabs or the line being typed.
+func _place_picker(entry_height: float, width: float) -> void:
+	var bottom := size.y - (entry_height + 4.0)
+	var wide := minf(PICKER_SIZE.x, width)
+	_picker_scroll.custom_minimum_size = Vector2(wide - 16.0, PICKER_SIZE.y - 10.0)
+	_picker.size = Vector2(wide, PICKER_SIZE.y)
+	_picker.position = Vector2(width - wide, bottom - PICKER_SIZE.y)
+	if _picker.visible:
+		_tabs.position.y = minf(_tabs.position.y, _picker.position.y - TAB_HEIGHT - 2.0)
 
 
 ## Called when the policy or the open state changes.
@@ -144,7 +160,7 @@ func toggle_picker() -> void:
 	if _picker == null:
 		_build_picker()
 	_picker.visible = not _picker.visible
-	layout(0.0, _window.entry_height, _window.width)
+	layout(_above, _window.entry_height, _window.width)
 
 
 func is_picker_open() -> bool:
@@ -154,9 +170,20 @@ func is_picker_open() -> bool:
 func _build_picker() -> void:
 	_picker = PanelContainer.new()
 	_picker.name = "Picker"
+	_picker.visible = false
+	# Opaque, so the history under it does not read through the emoji.
+	var box := StyleBoxFlat.new()
+	box.bg_color = GSHudPiece.themed(_window, _window.open_backdrop, &"plate")
+	box.bg_color.a = 1.0
+	box.border_color = GSHudPiece.theme_colour(_window, &"plate_edge")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(6)
+	box.set_content_margin_all(5.0)
+	_picker.add_theme_stylebox_override("panel", box)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(300.0, 150.0)
 	_picker.add_child(scroll)
+	_picker_scroll = scroll
 	var grid := GridContainer.new()
 	grid.columns = 10
 	scroll.add_child(grid)
@@ -170,8 +197,8 @@ func _build_picker() -> void:
 		var glyph := b.text
 		b.pressed.connect(func() -> void: _insert(glyph))
 		grid.add_child(b)
-	_picker.size = Vector2(316.0, 160.0)
 	add_child(_picker)
+	_place_picker(_window.entry_height, _window.width)
 
 
 func _insert(glyph: String) -> void:

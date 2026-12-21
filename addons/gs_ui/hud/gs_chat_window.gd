@@ -778,3 +778,14 @@ func describe() -> Dictionary:
 
 func describe_lines() -> PackedStringArray:
 	return GSChatParts.describe_lines(describe())
+
+
+## Opens or closes the emoji picker, as the button beside the entry does. Does nothing while the box is closed or emoji are refused.
+func toggle_picker() -> void:
+	_ensure_built()
+	if _assist != null and _open and emoji_allowed():
+		_assist.toggle_picker()
+
+
+func is_picker_open() -> bool:
+	return _assist != null and _assist.is_picker_open()

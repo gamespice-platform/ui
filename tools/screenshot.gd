@@ -103,6 +103,7 @@ func _initialize() -> void:
 		# state is the only one with a prompt, a caret and a line that must not overlap
 		# the log above it.
 		{"id": &"", "file": "chat.png", "chat": true},
+		{"id": &"", "file": "chat_picker.png", "chat": true, "picker": true},
 		# A ballot over the HUD, mid-vote, with the mouse freed and a row hovered: the
 		# state with the most on screen at once — numbers, a hint, counts, a crowded row
 		# that has to squeeze its avatars, one picture avatar among initials, and the local
@@ -469,6 +470,8 @@ func _process(_delta: float) -> bool:
 
 		if bool(shot.get("chat", false)):
 			_chat.open(&"team")
+			if bool(shot.get("picker", false)) != _chat.is_picker_open():
+				_chat.toggle_picker()
 		else:
 			_chat.close()
 

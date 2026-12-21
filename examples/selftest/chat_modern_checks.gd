@@ -115,9 +115,33 @@ func _test_follow_client(chat: GSChatWindow) -> void:
 	stub.links_allowed = true
 	stub.policy_changed.emit()
 	_check(chat.emoji_allowed() and chat.links_allowed, "and back on, with links")
+	_test_picker_layout()
 
 
 class _PolicyStub extends RefCounted:
 	signal policy_changed()
 	var emoji_allowed: bool = true
 	var links_allowed: bool = false
+
+
+## The emoji picker stays inside the box, over the history: never over the entry line or the channel tabs.
+func _test_picker_layout() -> void:
+	var chat := _fresh_chat()
+	chat.channels = [{"id": &"all", "label": "Say"}, {"id": &"team", "label": "Say (TEAM)", "team": true}]
+	chat.open(&"all")
+	var assist: GSChatAssist = chat._assist
+	for rows in [0, 3, chat.max_lines]:
+		assist.size = Vector2(chat.width, float(chat.max_lines) * (chat.line_height + chat.line_gap) + chat.entry_height)
+		chat.place_tabs(rows)
+		if not chat.is_picker_open():
+			chat.toggle_picker()
+		chat.place_tabs(rows)
+		var picker: Control = assist._picker
+		var tabs: Control = assist._tabs
+		var box := Rect2(Vector2.ZERO, assist.size)
+		var label := "with %d rows in the log" % rows
+		_check(chat.is_picker_open(), "the picker opens (%s)" % label)
+		_check(picker.position.x >= 0.0 and picker.position.x + picker.size.x <= box.size.x + 0.5, "the picker is not wider than the box (%s)" % label)
+		_check(picker.position.y + picker.size.y <= box.size.y - chat.entry_height, "the picker ends above the entry line (%s)" % label)
+		_check(picker.position.y >= tabs.position.y + GSChatAssist.TAB_HEIGHT, "the picker starts below the channel tabs (%s)" % label)
+	chat.queue_free()
