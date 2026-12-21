@@ -28,6 +28,7 @@ Also requires **GameSpice Profile** (`GSProfileSet`, `GSProfile`, `GSProfileRunt
 | `addons/gs_ui/panels/` | `GSSettingsPanel`, `GSBindingsPanel`, `GSServerList` (rows from `GSBrowserEntry.to_row()` as dictionaries; select then Join; phone-width stacking; API 24; `tools/server_list_shot.sh`) |
 | `addons/gs_ui/screens/` | `GSPauseScreen`, `GSSettingsScreen`, `GSScoreboardScreen`; `GSWinnerReveal`, the end-of-match winner and podium (its own layer, not a stack screen) |
 | `addons/gs_ui/form/` | `GSUiForm` (schema-driven form), `GSFormTokens`, `GSFormSchema`, `GSFormRow`, `GSFormGroup`, `GSFormSlider`, `GSFormToggle`, `GSFormKeypad` (on-screen keyboard); [docs/form.md](docs/form.md), `examples/form_demo.tscn`, `examples/form_selftest.tscn`, `tools/form_screenshot.sh` |
+| `addons/gs_ui/editor/` | editor widgets for the workbench and map editor, drawn from a `GSUiTheme` only (API 37): `GSEditorStyle` (plate, header, row, chip, button), `GSActivityLog` (pending/applied/refused), `GSRosterList` (players with actions), `GSPickList` (searchable pick); `examples/editor_selftest.tscn` |
 | `addons/gs_ui/gs_ui_config.gd` | `GSUiConfig`, the interface's own settings document |
 | `examples/ui_selftest.tscn` | the suite, offline |
 | `tools/screenshot.sh` | renders pause, settings, HUD, chat, ballot, ballot-result and the three glance-piece frames (`hud_pieces*.png`: no theme, light theme, fitted to 854x480) to `screenshots/` through `xvfb-run` |

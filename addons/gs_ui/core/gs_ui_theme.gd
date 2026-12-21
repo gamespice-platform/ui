@@ -16,6 +16,15 @@ extends Resource
 # No log channel: a value object. It turns a palette into a Theme and cannot fail
 # against anything outside the process.
 
+## The Console palette as constants, for styles that must be constant expressions.
+const CONSOLE_BACKGROUND := Color(0.055, 0.062, 0.078, 1.0)
+const CONSOLE_ACCENT := Color(0.36, 0.78, 1.0, 1.0)
+const CONSOLE_TEXT := Color(0.93, 0.95, 0.98, 1.0)
+const CONSOLE_TEXT_DIM := Color(0.62, 0.67, 0.75, 1.0)
+const CONSOLE_TEXT_FAINT := Color(0.42, 0.47, 0.55, 1.0)
+const CONSOLE_DANGER := Color("ff7a7a")
+const CONSOLE_GOOD := Color(0.40, 0.84, 0.55, 1.0)
+
 @export_group("Palette")
 
 @export var background: Color = Color(0.08, 0.09, 0.11, 0.92)
@@ -145,19 +154,19 @@ static func light() -> GSUiTheme:
 ## holds the same numbers (it cannot import this class), and the selftests of both pin them.
 static func console() -> GSUiTheme:
 	var theme := GSUiTheme.new()
-	theme.background = Color(0.055, 0.062, 0.078, 1.0)
+	theme.background = CONSOLE_BACKGROUND
 	theme.surface = Color(0.055, 0.062, 0.078, 1.0)
 	theme.surface_hover = Color(1, 1, 1, 0.07)
 	theme.surface_pressed = Color(0.36, 0.78, 1.0, 0.2)
 	theme.outline = Color(1, 1, 1, 0.07)
-	theme.accent = Color(0.36, 0.78, 1.0, 1.0)
-	theme.text = Color(0.93, 0.95, 0.98, 1.0)
-	theme.text_dim = Color(0.62, 0.67, 0.75, 1.0)
-	theme.text_faint = Color(0.42, 0.47, 0.55, 1.0)
+	theme.accent = CONSOLE_ACCENT
+	theme.text = CONSOLE_TEXT
+	theme.text_dim = CONSOLE_TEXT_DIM
+	theme.text_faint = CONSOLE_TEXT_FAINT
 	theme.text_on_accent = Color(0.04, 0.07, 0.10, 1.0)
 	theme.header_text = Color(0.62, 0.67, 0.75, 1.0)
-	theme.danger = Color("ff7a7a")
-	theme.good = Color(0.40, 0.84, 0.55, 1.0)
+	theme.danger = CONSOLE_DANGER
+	theme.good = CONSOLE_GOOD
 	theme.tag_good = Color(0.40, 0.84, 0.55, 1.0)
 	theme.corner = 12.0
 	theme.corner_top = 0.0

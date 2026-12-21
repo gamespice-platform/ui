@@ -66,5 +66,7 @@ extends RefCounted
 #     link_clicked / mentioned, set_policy(emoji, links) / emoji_allowed() / links_allowed, set_filter(), add_said/add_message take a
 #     channel; GSChatEmoji (shortcodes), GSUiTheme.emoji_font. Old servers never send a policy: emoji on, links off.
 # 36: GSUiTheme.title_bar (console on): GSScoreboardScreen's header bar with a player count.
-const LEVEL := 36
+# 37: editor widgets GSEditorStyle, GSActivityLog, GSRosterList, GSPickList (addons/gs_ui/editor/);
+#    GSUiTheme.CONSOLE_* palette constants.
+const LEVEL := 37
 const OLDEST := 1
