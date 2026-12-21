@@ -446,7 +446,22 @@ func _apply_mouse() -> void:
 
 	var mode := wanted_mouse_mode()
 	if mode >= 0 and Input.mouse_mode != mode:
+		# A browser grants pointer lock only to a user gesture. A request from setup or a screen change is refused with an
+		# uncaught "A user gesture is required to request Pointer Lock." (a page error). The capture waits for the next click.
+		if mode == Input.MOUSE_MODE_CAPTURED and GSPlatform.is_web():
+			return
 		Input.mouse_mode = mode as Input.MouseMode
+
+
+## On the web the stack's capture happens here, inside the click a browser needs for pointer lock.
+func _input(event: InputEvent) -> void:
+	if not manage_mouse or not GSPlatform.is_web() or Engine.is_editor_hint():
+		return
+	var click := event as InputEventMouseButton
+	if click == null or not click.pressed:
+		return
+	if wanted_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 ## The mouse mode the stack wants now, or -1 to leave it alone. A headless display keeps no captured mode, so a suite reads this rather than [member Input.mouse_mode].
