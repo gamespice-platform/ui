@@ -183,6 +183,15 @@ func update(fraction: float, bar: bool, named: bool, player_name: String, friend
 		_label.modulate = ink
 
 
+## Fades the bar and the name to [param opacity] (0 to 1) as [method update] would, and changes nothing else.
+func fade(opacity: float) -> void:
+	_material.set_shader_parameter("opacity", opacity)
+	if label_fade_transparency:
+		_label.transparency = 1.0 - opacity
+	else:
+		_label.modulate.a = opacity
+
+
 ## Turns the whole tag to [param camera], so the fill stays on its background. Straight above or below, UP is colinear and the engine warns every frame: FORWARD stands in.
 func face(camera: Camera3D) -> void:
 	if camera == null or not is_inside_tree():

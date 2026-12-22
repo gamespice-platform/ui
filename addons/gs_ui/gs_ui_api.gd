@@ -68,5 +68,6 @@ extends RefCounted
 # 36: GSUiTheme.title_bar (console on): GSScoreboardScreen's header bar with a player count.
 # 37: editor widgets GSEditorStyle, GSActivityLog, GSRosterList, GSPickList (addons/gs_ui/editor/);
 #    GSUiTheme.CONSOLE_* palette constants.
-const LEVEL := 37
+# 38: GSHealthTag.fade(opacity): the tag's opacity alone.
+const LEVEL := 38
 const OLDEST := 1
