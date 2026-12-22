@@ -610,7 +610,8 @@ func add_said(
 	_ensure_built()
 	if _feed == null:
 		return
-
+	speaker = GSChatStyle.plain(speaker)
+	text = GSChatStyle.plain(text)
 	if speaker == "":
 		add_text(text, text_colour)
 		return

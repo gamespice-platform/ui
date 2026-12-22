@@ -88,7 +88,16 @@ func _test_chat_modern() -> void:
 	chat.set_filter(&"")
 	_check(_all_text(chat).contains("to all"), "and the all tab shows everything")
 
-	# Theme tokens.
+	_test_theme_tokens(chat)
+	_test_bracket_names()
+	_test_follow_client(chat)
+
+	chat.queue_free()
+	_done()
+
+
+## An emoji font and a runtime theme swap both reach the box.
+func _test_theme_tokens(chat: GSChatWindow) -> void:
 	var t := GSUiTheme.console()
 	t.emoji_font = SystemFont.new()
 	_check(t.build().get_font(&"emoji", &"GSChat") != null, "a theme's emoji_font reaches the built Theme")
@@ -98,10 +107,21 @@ func _test_chat_modern() -> void:
 	_check(GSHudPiece.theme_colour(chat, &"accent") != before or GSUiTheme.dark().accent == GSUiTheme.console().accent,
 		"a runtime theme swap changes the colours the chat draws with")
 
-	_test_follow_client(chat)
 
+## A chat filter's bracket escapes are drawn and matched as the characters.
+func _test_bracket_names() -> void:
+	var chat := _fresh_chat()
+	chat.own_name = "[TMC] me"
+	chat.mention_name = "me"
+	var heard: Array = []
+	var hear := func(speaker: String, _t: String) -> void: heard.append(speaker)
+	chat.mentioned.connect(hear)
+	chat.add_said("[lb]TMC[rb] me", "a [lb]b[rb]lue[lb]/b[rb] door for @me")
+	chat.mentioned.disconnect(hear)
+	var tagged := _all_text(chat)
+	_check(tagged.contains("[TMC] me") and tagged.contains("a [b]lue[/b] door") and not tagged.contains("[lb]"), "a bracketed name and text read as typed (%s)" % tagged)
+	_check(heard.is_empty(), "and a bracketed name is still the player's own")
 	chat.queue_free()
-	_done()
 
 
 ## follow_client: the policy a server hands a joining client reaches the box by itself.

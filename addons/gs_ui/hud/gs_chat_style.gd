@@ -12,6 +12,12 @@ const LINK_PATTERN := "https?://[^\\s]+"
 static var _link: RegEx = null
 
 
+## A chat line's text as the player typed it. A server's chat filter sends brackets as `[lb]` and `[rb]`, for boxes that
+## read markup; this box draws plain text, so a player named "[TMC] Ann" would otherwise read "[lb]TMC[rb] Ann".
+static func plain(text: String) -> String:
+	return text.replace("[lb]", "[").replace("[rb]", "]") if text.contains("[") else text
+
+
 ## The fragments for one said line. [param grouped] drops the timestamp, chip and name (the previous line was the same speaker),
 ## leaving an indent so the text still lines up. [param own] marks the reader's own line.
 static func said(
