@@ -141,12 +141,15 @@ func refresh_cover() -> void:
 	covered = false
 	# No member of the group at all (the common frame): no footprint, no group walk.
 	if cover_mode != CoverMode.IGNORE and is_inside_tree() and get_tree().has_group(COVER_GROUP):
-		var mine := footprint()
-		if mine.has_area():
-			for rect in cover_rects(self):
-				if rect.intersects(mine):
-					covered = true
-					break
+		# The covers first: a ballot panel waits hidden in the group all match, and then no footprint is worked out.
+		var covers := cover_rects(self)
+		if not covers.is_empty():
+			var mine := footprint()
+			if mine.has_area():
+				for rect in covers:
+					if rect.intersects(mine):
+						covered = true
+						break
 	var alpha := 1.0 if not covered else (cover_alpha if cover_mode == CoverMode.DIM else 0.0)
 	if self_modulate.a != alpha:
 		self_modulate.a = alpha
@@ -159,11 +162,15 @@ static func cover_rects(control: Control) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if control == null or not control.is_inside_tree():
 		return out
-	var to_me := control.get_global_transform_with_canvas().affine_inverse()
+	var to_me := Transform2D.IDENTITY
+	var placed := false  # the inverse is worked out for the first visible cover, not for hidden ones
 	for node in control.get_tree().get_nodes_in_group(COVER_GROUP):
 		var other := node as Control
 		if other == null or other == control or not other.is_visible_in_tree() or control.is_ancestor_of(other):
 			continue
+		if not placed:
+			placed = true
+			to_me = control.get_global_transform_with_canvas().affine_inverse()
 		var rect := to_me * (other.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, other.size))
 		if rect.has_area():
 			out.append(rect)
