@@ -5,6 +5,8 @@ extends RefCounted
 
 ## A tag (`pistol`, `shotgun`) the stock sheet answers when an id has no icon of its own.
 var _cells: Dictionary = {}
+## Keys whose cell is cut from a sheet other than [member _sheet].
+var _own_sheets: Dictionary[StringName, Texture2D] = {}
 var _sheet: Texture2D
 var _cell_size := Vector2i(48, 24)
 var _by_id: Dictionary = {}
@@ -30,9 +32,18 @@ func use_sheet(sheet: Texture2D, cell_size: Vector2i) -> GSIconSet:
 
 ## [param key] (an id or a tag) is the sprite in cell [param cell] (column, row).
 func map(key: StringName, cell: Vector2i) -> GSIconSet:
+	_own_sheets.erase(key)
 	_cells[key] = cell
 	_cache.erase(key)
 	_flat_cache.erase(key)
+	return self
+
+
+## As [method map], with [param cell] cut from [param sheet] instead of the set's own (the same cell size).
+func map_from(sheet: Texture2D, key: StringName, cell: Vector2i) -> GSIconSet:
+	map(key, cell)
+	if sheet != null:
+		_own_sheets[key] = sheet
 	return self
 
 
@@ -120,16 +131,17 @@ func _sprite(key: StringName) -> Texture2D:
 	if _cache.has(key):
 		return _cache[key]
 	var out: Texture2D = null
-	if _sheet != null:
+	var sheet: Texture2D = _own_sheets.get(key, _sheet)
+	if sheet != null:
 		var cell: Vector2i = _cells[key]
 		var rect := Rect2i(cell * _cell_size, _cell_size)
-		var image := _sheet.get_image()
+		var image := sheet.get_image()
 		if image != null:
 			var used := image.get_region(rect).get_used_rect()
 			if used.size.x > 0:
 				rect = Rect2i(rect.position + used.position, used.size)
 		var atlas := AtlasTexture.new()
-		atlas.atlas = _sheet
+		atlas.atlas = sheet
 		atlas.region = Rect2(rect)
 		out = atlas
 	_cache[key] = out

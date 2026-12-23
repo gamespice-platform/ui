@@ -71,5 +71,6 @@ extends RefCounted
 # 38: GSHealthTag.fade(opacity): the tag's opacity alone.
 # 39: GSWinnerReveal.skip_grace: skip keys are ignored for its first second.
 # 40: GSWeaponIcons.TAGS grenade_launcher, quad_launcher, smoke_grenade and rpg.
-const LEVEL := 40
+# 41: GSWeaponIcons.OWN_TAGS bow, crossbow, spear and shield; GSIconSet.map_from(sheet, key, cell).
+const LEVEL := 41
 const OLDEST := 1

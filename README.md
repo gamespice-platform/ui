@@ -161,6 +161,7 @@ The one exception to "no art" is an optional weapon icon sheet. `GSIconSet` work
 | Asset | Author / source | Licence |
 | --- | --- | --- |
 | Weapon icon sheet (18 kB) | Jestan, [The Ultimate Weapons Pack](https://jestan.itch.io/weapons-pack) | CC0 1.0 |
+| Bow, crossbow, spear and shield sprites (1 kB) | Drawn for this addon (`icons/own/`) | CC0 1.0 |
 
 The itch.io page says CC0, and the author confirms in its comment thread that the licence file inside the zip is outdated. Details in `addons/gs_ui/icons/jestan/CREDITS.md`.
 

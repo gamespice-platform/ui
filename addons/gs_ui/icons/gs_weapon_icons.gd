@@ -5,6 +5,12 @@ extends RefCounted
 
 const SHEET := "res://addons/gs_ui/icons/jestan/ultimate_weapons_pack.png"
 
+## The weapons Jestan's sheet does not have, drawn for this addon in its size and colours (see icons/own/CREDITS.md).
+const OWN_SHEET := "res://addons/gs_ui/icons/own/melee_ranged.png"
+const OWN_TAGS := {
+	&"bow": Vector2i(0, 0), &"crossbow": Vector2i(1, 0), &"spear": Vector2i(2, 0), &"shield": Vector2i(3, 0),
+}
+
 ## Type tag to the sprite's (column, row) in the sheet.
 const TAGS := {
 	&"grenade": Vector2i(0, 0), &"flashbang": Vector2i(0, 1), &"smoke_grenade": Vector2i(0, 2), &"sticky": Vector2i(0, 3), &"mine": Vector2i(0, 5),
@@ -20,7 +26,7 @@ const TAGS := {
 }
 
 
-## A fresh set with the stock sheet and every tag in [constant TAGS]; add [method GSIconSet.alias]es for your ids.
+## A fresh set with the stock sheet and every tag in [constant TAGS] and [constant OWN_TAGS]; add [method GSIconSet.alias]es for your ids.
 static func stock() -> GSIconSet:
 	var set := GSIconSet.new()
 	var sheet := load(SHEET) as Texture2D
@@ -29,4 +35,8 @@ static func stock() -> GSIconSet:
 	set.use_sheet(sheet, Vector2i(48, 24))
 	for tag in TAGS:
 		set.map(tag, TAGS[tag])
+	var own := load(OWN_SHEET) as Texture2D
+	if own != null:
+		for tag in OWN_TAGS:
+			set.map_from(own, tag, OWN_TAGS[tag])
 	return set
