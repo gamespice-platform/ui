@@ -70,5 +70,6 @@ extends RefCounted
 #    GSUiTheme.CONSOLE_* palette constants.
 # 38: GSHealthTag.fade(opacity): the tag's opacity alone.
 # 39: GSWinnerReveal.skip_grace: skip keys are ignored for its first second.
-const LEVEL := 39
+# 40: GSWeaponIcons.TAGS grenade_launcher, quad_launcher, smoke_grenade and rpg.
+const LEVEL := 40
 const OLDEST := 1
