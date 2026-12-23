@@ -146,6 +146,9 @@ static func light() -> GSUiTheme:
 	return theme
 
 
+const UI_FONT_PATH := "res://addons/gs_core/fonts/InterVariable.ttf"
+
+
 ## The look of the in-game console, and the default theme of every GameSpice screen.
 ##
 ## A near-black panel at 88% with a faint 1px frame and a 2px edge underneath, square on top
@@ -187,8 +190,7 @@ static func console() -> GSUiTheme:
 	theme.row_hover = Color(1, 1, 1, 0.07)
 	theme.chip_alpha = 0.2
 	theme.hud_plate_radius = 6
-	theme.hud_mono = true
-	theme.mono_font = default_mono()
+	theme.font = default_face()
 	return theme
 
 
@@ -199,7 +201,27 @@ static func default_theme() -> GSUiTheme:
 	return console()
 
 
-## A fresh [SystemFont] over the usual monospace faces, the console's font. A fresh object
+## gs-core's Inter with even-width digits, the console look's UI face; null (the engine
+## default) where gs-core has none. Fresh, like [method default_mono].
+static func default_face(weight: int = 400) -> Font:
+	var file: Font = null
+	if ResourceLoader.exists(UI_FONT_PATH):
+		file = load(UI_FONT_PATH) as Font
+	elif FileAccess.file_exists(UI_FONT_PATH):
+		var raw := FontFile.new()  # perf-lint: allow alloc built once per theme, never per frame
+		if raw.load_dynamic_font(UI_FONT_PATH) == OK:
+			file = raw
+	if file == null:
+		return null
+	var face := FontVariation.new()  # perf-lint: allow alloc built once per theme
+	face.base_font = file
+	var server := TextServerManager.get_primary_interface()
+	face.variation_opentype = {server.name_to_tag("wght"): weight}  # perf-lint: allow alloc built once per theme, never per frame
+	face.opentype_features = {server.name_to_tag("tnum"): 1}  # perf-lint: allow alloc built once per theme, never per frame
+	return face
+
+
+## A fresh [SystemFont] over the usual monospace faces, for a theme that wants a mono table face. A fresh object
 ## rather than a cached one for the reason [method build] gives.
 static func default_mono() -> Font:
 	var face := SystemFont.new()  # perf-lint: allow alloc built once per theme, never per frame
