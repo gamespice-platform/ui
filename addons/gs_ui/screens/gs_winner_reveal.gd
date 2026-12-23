@@ -30,6 +30,10 @@ signal finished(skipped: bool)
 ## Input actions that skip it. Missing actions are ignored.
 @export var skip_actions: PackedStringArray = ["ui_cancel", "ui_accept"]
 
+## Seconds after [method present] that [member skip_actions] are ignored, so a player still firing or jumping does not
+## end it unseen (the button and [method skip] work at once). 0 for none (API 39).
+@export_range(0.0, 5.0, 0.1) var skip_grace: float = 1.0
+
 ## Colours. Null uses [method GSUiTheme.dark].
 @export var palette: GSUiTheme = null
 
@@ -233,11 +237,12 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_active():
+	if not is_active() or event.is_echo() or _t < skip_grace:
 		return
 	for action in skip_actions:
 		if InputMap.has_action(action) and event.is_action_pressed(action):
 			get_viewport().set_input_as_handled()
+			GSLog.info(CHANNEL, "winner reveal skipped by a key", {"action": action, "shown": _t})  # perf-lint: allow alloc once per skip
 			skip()
 			return
 

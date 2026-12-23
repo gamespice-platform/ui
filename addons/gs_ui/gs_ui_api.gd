@@ -69,5 +69,6 @@ extends RefCounted
 # 37: editor widgets GSEditorStyle, GSActivityLog, GSRosterList, GSPickList (addons/gs_ui/editor/);
 #    GSUiTheme.CONSOLE_* palette constants.
 # 38: GSHealthTag.fade(opacity): the tag's opacity alone.
-const LEVEL := 38
+# 39: GSWinnerReveal.skip_grace: skip keys are ignored for its first second.
+const LEVEL := 39
 const OLDEST := 1

@@ -4,7 +4,7 @@ extends "settings_binding_checks.gd"
 
 
 func _test_winner_avatars() -> void:
-	_section("GSWinnerReveal: avatars over the podium places")
+	_section("GSWinnerReveal: avatars over the podium places, and skip keys wait out the grace (API 39)")
 	var r := GSWinnerReveal.new()
 	r.auto_process = false
 	r.reduced_motion = true
@@ -21,6 +21,16 @@ func _test_winner_avatars() -> void:
 		"the avatar stands centred above its own column")
 	var _plain := r.present([{"name": "Ada"}, {"name": "Bo"}])
 	_check(not pic0.visible and pic0.texture == null, "presenting again without avatars clears the old picture")
+	var ended: Array[bool] = []
+	r.finished.connect(func(skipped: bool) -> void: ended.append(skipped))
+	var press := InputEventAction.new()
+	press.action = &"ui_accept"
+	press.pressed = true
+	r._unhandled_input(press)
+	_check(ended.is_empty() and r.is_active(), "a skip key on its first frame is ignored")
+	r.advance(r.skip_grace)
+	r._unhandled_input(press)
+	_check(ended == [true] and not r.is_active(), "and ends it once the grace is over")
 	r.free()
 	_done()
 
