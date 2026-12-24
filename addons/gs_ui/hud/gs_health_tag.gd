@@ -129,7 +129,11 @@ var _label: Label3D = null
 var _plate: MeshInstance3D = null
 var _plate_material: ShaderMaterial = null
 ## What the plate was last built from; it is measured and written only when one of these changes.
-var _plate_key: Array = []
+var _plate_name: String = ""
+var _plate_friend: bool = false
+var _plate_tone: Color = Color(0, 0, 0, 0)
+var _plate_bar: bool = false
+var _plate_built: bool = false
 ## What the bar draws now: eased toward the health, with the trail lagging behind it.
 var shown_fraction: float = 1.0
 var trail_fraction: float = 1.0
@@ -257,10 +261,13 @@ func _dress_plate(player_name: String, friend: bool, tone: Color, bar: bool) -> 
 	var pointer := 0.0 if friend or bar else POINTER
 	# The pointer hangs under the plate, so the quad's middle is half of it lower.
 	_plate.position.y = _label.position.y - pointer * 0.5
-	var key := [player_name, friend, tone, bar]
-	if key == _plate_key:
+	if _plate_built and player_name == _plate_name and friend == _plate_friend and tone == _plate_tone and bar == _plate_bar:
 		return
-	_plate_key = key
+	_plate_built = true
+	_plate_name = player_name
+	_plate_friend = friend
+	_plate_tone = tone
+	_plate_bar = bar
 	var colour := tone if tone.a > 0.0 else (FRIEND_EDGE if friend else ENEMY_PLATE)
 	var text := _label.font.get_string_size(player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x * PIXEL_SIZE
 	var size := Vector2(maxf(text + PLATE_PAD * 2.0, PLATE_HEIGHT), PLATE_HEIGHT)
