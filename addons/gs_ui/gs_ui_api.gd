@@ -72,5 +72,6 @@ extends RefCounted
 # 39: GSWinnerReveal.skip_grace: skip keys are ignored for its first second.
 # 40: GSWeaponIcons.TAGS grenade_launcher, quad_launcher, smoke_grenade and rpg.
 # 41: GSWeaponIcons.OWN_TAGS bow, crossbow, spear and shield; GSIconSet.map_from(sheet, key, cell).
-const LEVEL := 41
+# 42: GSTeamGlow; GSHealthTag.friend_through_walls.
+const LEVEL := 42
 const OLDEST := 1

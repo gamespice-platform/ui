@@ -6,6 +6,7 @@ extends Node3D
 ## outline and track, a solid fill that eases, a white trail that drains behind a hit and quarter marks. Friend and enemy differ by
 ## shape as well as colour: a team-mate's plate is dark with a coloured border, an enemy's is solid red with a pointer under it.
 ## The plate and name draw through walls (the name is how a player is found); the bar is depth-tested.
+## With [member friend_through_walls] off, a team-mate's plate and name are depth-tested too.
 ## Client side, drawing only. The bar and the name face every camera that draws them; [method face] turns the node to the main one; [method update] says what to show.
 
 const BAR_SIZE := Vector2(1.0, 0.115)
@@ -120,20 +121,22 @@ void fragment() {
 ## (a static would still hold them at exit and the suites' leak check would count them).
 static func _shared() -> Dictionary:
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
-	if not root.has_meta(&"gs_health_tag_assets_2"):
+	if not root.has_meta(&"gs_health_tag_assets_3"):
 		var shader := Shader.new()
 		shader.code = SHADER_CODE
 		var quad := QuadMesh.new()
 		quad.size = BAR_SIZE
 		var plate_shader := Shader.new()
 		plate_shader.code = PLATE_CODE
+		var walled_shader := Shader.new()
+		walled_shader.code = PLATE_CODE.replace("depth_test_disabled, ", "")
 		var plate := QuadMesh.new()
 		plate.size = Vector2.ONE
 		var bold := FontVariation.new()
 		bold.base_font = ThemeDB.fallback_font
 		bold.variation_embolden = 0.7
-		root.set_meta(&"gs_health_tag_assets_2", {"shader": shader, "mesh": quad, "plate_shader": plate_shader, "plate_mesh": plate, "font": bold})
-	return root.get_meta(&"gs_health_tag_assets_2")
+		root.set_meta(&"gs_health_tag_assets_3", {"shader": shader, "mesh": quad, "plate_shader": plate_shader, "walled_shader": walled_shader, "plate_mesh": plate, "font": bold})
+	return root.get_meta(&"gs_health_tag_assets_3")
 
 var _bar: MeshInstance3D = null
 var _material: ShaderMaterial = null
@@ -155,6 +158,10 @@ var _instance_fade_works: bool = RenderingServer.get_current_rendering_method() 
 var enemy_plate: Color = ENEMY_PLATE
 ## What the bar draws now: eased toward the health, with the trail lagging behind it.
 var shown_fraction: float = 1.0
+## Whether a team-mate's plate and name draw through walls. Read by [method update]; an enemy's always do.
+var friend_through_walls: bool = true
+## Whether the plate and name are depth-tested now.
+var _walled: bool = false
 var trail_fraction: float = 1.0
 var _target: float = 1.0
 ## The size and look the bar was last [method configure]d to; [method configure] writes nothing when they are unchanged.
@@ -281,9 +288,19 @@ func update(fraction: float, bar: bool, named: bool, player_name: String, friend
 			ink.a = opacity
 			_label.transparency = 0.0
 		_label.modulate = ink
+		_wall(friend and not friend_through_walls)
 		_dress_plate(_name_shown, friend, colour, bar)
 		_plate_material.set_shader_parameter("opacity", opacity)
 	_plate.visible = named
+
+
+## Depth-tests the plate and name when [param walled], so a wall hides them.
+func _wall(walled: bool) -> void:
+	if walled == _walled:
+		return
+	_walled = walled
+	_plate_material.shader = _shared()["walled_shader" if walled else "plate_shader"]
+	_label.no_depth_test = not walled
 
 
 ## Sizes and colours the plate behind [param player_name].
