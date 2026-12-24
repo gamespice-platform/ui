@@ -73,5 +73,6 @@ extends RefCounted
 # 40: GSWeaponIcons.TAGS grenade_launcher, quad_launcher, smoke_grenade and rpg.
 # 41: GSWeaponIcons.OWN_TAGS bow, crossbow, spear and shield; GSIconSet.map_from(sheet, key, cell).
 # 42: GSTeamGlow; GSHealthTag.friend_through_walls.
-const LEVEL := 42
+# 43: GSWinnerReveal: names and scores draw over the figures; a figure never reaches the score line.
+const LEVEL := 43
 const OLDEST := 1

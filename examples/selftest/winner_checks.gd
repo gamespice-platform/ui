@@ -48,7 +48,11 @@ func _test_winner_figures() -> void:
 	var r := GSWinnerReveal.new()
 	r.auto_process = false
 	r.reduced_motion = true
-	add_child(r)
+	# A 720p screen: a full-height winner would reach the score line.
+	var screen := SubViewport.new()
+	screen.size = Vector2i(1280, 720)
+	add_child(screen)
+	screen.add_child(r)
 	var first := PodiumFigure.new()
 	var face := ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGBA8))
 	var _shown := r.present([{"name": "Ada", "figure": first, "avatar": face}, {"name": "Bo", "avatar": face}])
@@ -64,6 +68,13 @@ func _test_winner_figures() -> void:
 	_check(absf(pic0.position.y + pic0.size.y - col0.position.y) < 1.0 and pic0.size.y > pic0.size.x
 		and absf(pic0.position.x - col0.position.x) < 1.0,
 		"the figure's frame stands on its column's top, as wide as it and taller than wide")
+	var line_end := r.subtitle_label.position.y + r.subtitle_label.size.y
+	var name0: Label = r.places[0]["name"]
+	var score0: Label = r.places[0]["score"]
+	_check(pic0.position.y >= line_end, "the winner's head stays under the score line",
+		"figure top %.0f, line ends %.0f" % [pic0.position.y, line_end])
+	_check(name0.get_index() > pic0.get_index() and score0.get_index() > pic0.get_index(),
+		"the name and score are drawn over the figure's legs")
 	_check(r.emote(0, &"wave") and first.played.size() == 1 and first.played[0] == &"wave" and not r.emote(1, &"wave") and not r.emote(5, &"wave"),
 		"emote plays on the place's figure; a place without one, or no place, says no")
 	var second := PodiumFigure.new()
@@ -73,7 +84,7 @@ func _test_winner_figures() -> void:
 	_check(r.figure_of(0) == null and second.is_queued_for_deletion()
 		and stage.render_target_update_mode == SubViewport.UPDATE_DISABLED,
 		"ending the reveal frees its figures and stops the stage drawing")
-	r.free()
+	screen.free()
 	_done()
 
 

@@ -381,8 +381,10 @@ func _pose_places(size: Vector2, unit: float, col_w: float) -> void:
 		var side := minf(col_w * 0.8, 140 * unit)
 		pic.modulate.a = label_in
 		if place["figure"] != null:
-			# A whole person: as wide as the column, half again as tall, feet on the column's top as it rises.
-			pic.size = Vector2(col_w, col_w * 1.5)
+			# A whole person: as wide as the column, up to half again as tall, feet on the column's top as it
+			# rises; shorter on a low screen, so the head stays under the winner's score line.
+			var headroom := size.y - height - subtitle_label.position.y - subtitle_label.size.y - 4.0 * unit
+			pic.size = Vector2(col_w, minf(col_w * 1.5, headroom))
 			pic.position = Vector2(x, size.y - h - pic.size.y)
 			_frame_stage(place["stage"], place["camera"], pic.size)
 			continue
@@ -461,6 +463,9 @@ func _build() -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pic.visible = false
 		root.add_child(pic)
+		# Drawn over the picture: a whole person's legs stand where the name and score are.
+		root.move_child(name_l, -1)
+		root.move_child(score_l, -1)
 		places.append({"column": col, "rank": rank, "name": name_l, "score": score_l, "avatar": pic,
 			"stage": null, "camera": null, "figure": null})
 
