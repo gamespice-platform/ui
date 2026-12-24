@@ -2,12 +2,9 @@
 class_name GSHealthTag
 extends Node3D
 
-## The tag over another player's head: their name on a plate and a health bar under it (one shader quad each). The bar has a dark
-## outline and track, a solid fill that eases, a white trail that drains behind a hit and quarter marks. Friend and enemy differ by
-## shape as well as colour: a team-mate's plate is dark with a coloured border, an enemy's is solid red with a pointer under it.
-## The plate and name draw through walls (the name is how a player is found); the bar is depth-tested.
-## With [member friend_through_walls] off, a team-mate's plate and name are depth-tested too.
-## Client side, drawing only. The bar and the name face every camera that draws them; [method face] turns the node to the main one; [method update] says what to show.
+## The tag over another player's head: their name on a plate and an easing health bar under it. Friend and enemy differ by shape as well as colour.
+## The plate and name draw through walls ([member friend_through_walls] off stops a team-mate's) but never over what is held in front of the eye. The bar is tested where it hangs.
+## A tag stops growing at [member screen_max] of the screen; [GSTagDeclutter] keeps tags off each other. Drawing only: [method face] turns the node to the main camera, [method update] says what to show.
 
 const BAR_SIZE := Vector2(1.0, 0.115)
 const FILL_FULL := Color(0.30, 0.88, 0.50)
@@ -31,14 +28,39 @@ const DARK_INK_ABOVE := 0.45
 const DARK_INK := Color(0.07, 0.03, 0.0)
 ## How far the name is pulled toward the camera when tags are sorted, so it draws over its own plate and under a nearer tag's.
 const NAME_SORT := 0.06
+## The depth, metres, the plate and name are tested at: past the hands and the gun of a first-person view, short of nearly every wall.
+const NEAR_AT := 1.0
+## [member screen_max]'s default: 38 pixels of plate on a 1080-line screen.
+const SCREEN_MAX := 0.035
+## How long a tag takes to fade out of another's way, and back, seconds.
+const CLUTTER_SEC := 0.15
 
 ## Faces whichever camera draws it (a second viewport, a spectator), keeping the node's place and scale: face() turns only to one camera.
+## Every part shrinks toward the tag's own origin, by the same amount, once the plate would be taller than `screen_max` of the screen; worked
+## out here because only the GPU knows the zoom of the camera drawing it. `near_at` above 0 replaces the depth the part is tested at.
 const FACING_CODE := """
+uniform float screen_max = 0.035;
+uniform float lift = 0.0;
+uniform float part_scale = 1.0;
+uniform float near_at = 0.0;
+uniform float clutter = 1.0;
 void vertex() {
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
-	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0), vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
-		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0), vec4(0.0, 0.0, 0.0, 1.0));
-	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+	float wide = length(MODEL_MATRIX[0].xyz);
+	float high = length(MODEL_MATRIX[1].xyz);
+	float tag = high / max(part_scale, 0.0001);
+	vec3 raised = MODEL_MATRIX[1].xyz / max(high, 0.0001) * lift * tag;
+	vec4 origin = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz - raised, 1.0);
+	bool flat_view = PROJECTION_MATRIX[3][3] > 0.5;
+	float reach = flat_view ? 1.0 : max(-origin.z, 0.01);
+	float k = screen_max > 0.0 ? min(1.0, screen_max * 2.0 * reach / max(abs(PROJECTION_MATRIX[1][1]) * 0.28 * tag, 0.0001)) : 1.0;
+	vec3 at = origin.xyz + mat3(VIEW_MATRIX) * raised * k + vec3(VERTEX.x * wide, VERTEX.y * high, 0.0) * k;
+	VERTEX = at;
+	NORMAL = vec3(0.0, 0.0, 1.0);
+	POSITION = PROJECTION_MATRIX * vec4(at, 1.0);
+	if (near_at > 0.0) {
+		vec4 held = PROJECTION_MATRIX * vec4(0.0, 0.0, -clamp(-at.z, 0.01, near_at), 1.0);
+		POSITION.z = held.z / held.w * POSITION.w;
+	}
 }
 float box(vec2 p, vec2 half_size, float r) {
 	vec2 q = abs(p) - (half_size - vec2(r));
@@ -48,7 +70,7 @@ float box(vec2 p, vec2 half_size, float r) {
 
 const SHADER_CODE := """
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
 """ + FACING_CODE + """
 uniform float fraction = 1.0;
 uniform float trail = 1.0;
@@ -86,14 +108,14 @@ void fragment() {
 	col = mix(col, back, ticks * 0.8);
 	col = mix(col, accent.rgb, (1.0 - well) * 0.35 * (1.0 - modern));
 	ALBEDO = col;
-	ALPHA = body * mix(0.92, 1.0, well * max(fill_on, trail_on)) * opacity;
+	ALPHA = body * mix(0.92, 1.0, well * max(fill_on, trail_on)) * opacity * clutter;
 }
 """
 
 ## The plate behind the name, and under an enemy's the pointer down at its head.
 const PLATE_CODE := """
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
 """ + FACING_CODE + """
 uniform vec4 plate_colour : source_color = vec4(0.92, 0.02, 0.02, 1.0);
 uniform vec4 border_colour : source_color = vec4(0.1, 0.0, 0.0, 1.0);
@@ -113,7 +135,22 @@ void fragment() {
 	vec4 col = mix(plate_colour, border_colour, rim * body);
 	col = mix(col, vec4(plate_colour.rgb, 1.0), tip * (1.0 - body));
 	ALBEDO = col.rgb;
-	ALPHA = col.a * max(body, tip) * opacity;
+	ALPHA = col.a * max(body, tip) * opacity * clutter;
+}
+"""
+
+## The name's glyphs, out of the font's own atlas ([GSTagName]).
+const NAME_CODE := """
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
+""" + FACING_CODE + """
+uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 ink : source_color = vec4(1.0);
+uniform float opacity = 1.0;
+void fragment() {
+	vec4 glyph = texture(atlas, UV);
+	ALBEDO = glyph.rgb * ink.rgb;
+	ALPHA = glyph.a * ink.a * opacity * clutter;
 }
 """
 
@@ -121,26 +158,26 @@ void fragment() {
 ## (a static would still hold them at exit and the suites' leak check would count them).
 static func _shared() -> Dictionary:
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
-	if not root.has_meta(&"gs_health_tag_assets_3"):
+	if not root.has_meta(&"gs_health_tag_assets_4"):
 		var shader := Shader.new()
 		shader.code = SHADER_CODE
 		var quad := QuadMesh.new()
 		quad.size = BAR_SIZE
 		var plate_shader := Shader.new()
 		plate_shader.code = PLATE_CODE
-		var walled_shader := Shader.new()
-		walled_shader.code = PLATE_CODE.replace("depth_test_disabled, ", "")
+		var name_shader := Shader.new()
+		name_shader.code = NAME_CODE
 		var plate := QuadMesh.new()
 		plate.size = Vector2.ONE
 		var bold := FontVariation.new()
 		bold.base_font = ThemeDB.fallback_font
 		bold.variation_embolden = 0.7
-		root.set_meta(&"gs_health_tag_assets_3", {"shader": shader, "mesh": quad, "plate_shader": plate_shader, "walled_shader": walled_shader, "plate_mesh": plate, "font": bold})
-	return root.get_meta(&"gs_health_tag_assets_3")
+		root.set_meta(&"gs_health_tag_assets_4", {"shader": shader, "mesh": quad, "plate_shader": plate_shader, "name_shader": name_shader, "plate_mesh": plate, "font": bold})
+	return root.get_meta(&"gs_health_tag_assets_4")
 
 var _bar: MeshInstance3D = null
 var _material: ShaderMaterial = null
-var _label: Label3D = null
+var _label: GSTagName = null
 var _plate: MeshInstance3D = null
 var _plate_material: ShaderMaterial = null
 ## What the plate was last built from; it is measured and written only when one of these changes.
@@ -152,8 +189,11 @@ var _plate_built: bool = false
 ## The name last handed to [method update], and as drawn (cut to [constant NAME_MAX]).
 var _name_in: String = ""
 var _name_shown: String = ""
-## Whether [member GeometryInstance3D.transparency] works here: Forward+ only, the other renderers ignore it.
-var _instance_fade_works: bool = RenderingServer.get_current_rendering_method() == "forward_plus"
+## Whether another tag is in front of this one's place on the screen, as [method declutter] was last told.
+var cluttered: bool = false
+var _clutter_tween: Tween = null
+## The [member screen_max] this tag's materials hold.
+var _screen_max: float = SCREEN_MAX
 ## An enemy's plate colour when [method update] is given no tone.
 var enemy_plate: Color = ENEMY_PLATE
 ## What the bar draws now: eased toward the health, with the trail lagging behind it.
@@ -168,10 +208,9 @@ var _target: float = 1.0
 var _bar_size := BAR_SIZE
 var _modern: bool = false
 var _label_gap: float = BAR_SIZE.y * 0.5 + 0.175
-## How [method update] fades the name. True (default): on Forward+ the whole label fades through [member GeometryInstance3D.transparency], applied
-## per instance. False, or another renderer: opacity goes into the text colour, which Label3D bakes into glyph meshes, so every change rebuilds them
-## (about 0.23 ms a frame at 32 players).
-static var label_fade_transparency: bool = true
+## The tallest a name plate may be drawn, as a part of the screen's height, however close its player or strong the zoom; 0 is no limit.
+## A tag takes a new value on its next [method sync_screen_max], which [GSTagDeclutter] calls.
+static var screen_max: float = SCREEN_MAX
 
 
 func _init() -> void:
@@ -202,26 +241,26 @@ func _init() -> void:
 	_plate.visible = false
 	add_child(_plate)
 
-	_label = Label3D.new()
+	_label = GSTagName.new(shared["name_shader"], shared["font"], FONT_SIZE, PIXEL_SIZE)
 	_label.name = "Name"
-	_label.font = shared["font"]
-	_label.font_size = FONT_SIZE
-	_label.pixel_size = PIXEL_SIZE
-	# No outline: it is a second surface with its own priority, and the plate already sets the name off.
-	_label.outline_size = 0
-	_label.shaded = false
-	_label.double_sided = true
-	# Read the right way round from every camera, not mirrored from one behind the camera face() turned it to.
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.alpha_cut = Label3D.ALPHA_CUT_DISABLED
-	# The glyphs are tiny and sit at the head: the depth test cut them against the body and the bar behind them at range (a name read
-	# half-eaten at 2.4 m). Drawn over its plate through [constant NAME_SORT].
-	_label.no_depth_test = true
-	_label.render_priority = 2
+	# All three parts share a render priority; the name draws over its own plate through [constant NAME_SORT].
+	_label.set_priority(2)
 	_label.sorting_use_aabb_center = false
 	_label.sorting_offset = NAME_SORT
-	_label.position = Vector3(0.0, BAR_SIZE.y * 0.5 + 0.175, 0.001)
+	_label.position = Vector3(0.0, _label_gap, 0.0)
 	add_child(_label)
+	_label.set_param(&"lift", _label_gap)
+	_label.set_param(&"near_at", NEAR_AT)
+	_plate_material.set_shader_parameter("near_at", NEAR_AT)
+	# Written once, so the fades have a value to start from.
+	_material.set_shader_parameter("clutter", 1.0)
+	_plate_material.set_shader_parameter("clutter", 1.0)
+	_label.set_param(&"clutter", 1.0)
+	# The shader draws a held-back part nearer the tag's origin than its box is.
+	_bar.extra_cull_margin = 0.5
+	_plate.extra_cull_margin = 0.5
+	_label.extra_cull_margin = 0.5
+	sync_screen_max()
 
 
 ## Sizes the bar to [param width] by [param height] metres (the defaults are [constant BAR_SIZE]) and picks the look:
@@ -234,6 +273,7 @@ func configure(width: float, height: float, modern: bool) -> void:
 	_bar_size = size
 	_modern = modern
 	_bar.scale = Vector3(size.x / BAR_SIZE.x, size.y / BAR_SIZE.y, 1.0)
+	_material.set_shader_parameter("part_scale", _bar.scale.y)
 	_material.set_shader_parameter("size", size)
 	_material.set_shader_parameter("edge", size.y * (0.15 if modern else 0.18))
 	_material.set_shader_parameter("modern", 1.0 if modern else 0.0)
@@ -260,7 +300,10 @@ func update(fraction: float, bar: bool, named: bool, player_name: String, friend
 	_bar.visible = bar
 	_label.visible = named
 	scale = Vector3.ONE * tag_scale
-	_label.position.y = _label_gap if bar else 0.0
+	var label_y := _label_gap if bar else 0.0
+	if _label.position.y != label_y:
+		_label.position.y = label_y
+		_label.set_param(&"lift", label_y)
 	_target = clampf(fraction, 0.0, 1.0)
 	# The bar eases to its mark and the trail waits a beat, then drains; a heal lifts both at once.
 	var ease_k := 1.0 - exp(-14.0 * delta)
@@ -282,32 +325,32 @@ func update(fraction: float, bar: bool, named: bool, player_name: String, friend
 		_label.text = _name_shown
 		var colour := tone if tone.a > 0.0 else (FRIEND_EDGE if friend else enemy_plate)
 		var ink := Color(0.86, 0.95, 1.0) if friend else (DARK_INK if colour.get_luminance() > DARK_INK_ABOVE else Color.WHITE)
-		if label_fade_transparency and _instance_fade_works:
-			_label.transparency = 1.0 - opacity
-		else:
-			ink.a = opacity
-			_label.transparency = 0.0
-		_label.modulate = ink
+		_label.set_ink(ink)
+		_label.set_param(&"opacity", opacity)
 		_wall(friend and not friend_through_walls)
 		_dress_plate(_name_shown, friend, colour, bar)
 		_plate_material.set_shader_parameter("opacity", opacity)
 	_plate.visible = named
 
 
-## Depth-tests the plate and name when [param walled], so a wall hides them.
+## Depth-tests the plate and name where they hang when [param walled], so a wall hides them.
 func _wall(walled: bool) -> void:
 	if walled == _walled:
 		return
 	_walled = walled
-	_plate_material.shader = _shared()["walled_shader" if walled else "plate_shader"]
-	_label.no_depth_test = not walled
+	var near_at := 0.0 if walled else NEAR_AT
+	_plate_material.set_shader_parameter("near_at", near_at)
+	_label.set_param(&"near_at", near_at)
 
 
 ## Sizes and colours the plate behind [param player_name].
 func _dress_plate(player_name: String, friend: bool, colour: Color, bar: bool) -> void:
 	var pointer := 0.0 if friend or bar else POINTER
 	# The pointer hangs under the plate, so the quad's middle is half of it lower.
-	_plate.position.y = _label.position.y - pointer * 0.5
+	var middle := _label.position.y - pointer * 0.5
+	if middle != _plate.position.y:
+		_plate.position.y = middle
+		_plate_material.set_shader_parameter("lift", middle)
 	if _plate_built and player_name == _plate_name and friend == _plate_friend and colour == _plate_colour and bar == _plate_bar:
 		return
 	_plate_built = true
@@ -315,9 +358,9 @@ func _dress_plate(player_name: String, friend: bool, colour: Color, bar: bool) -
 	_plate_friend = friend
 	_plate_colour = colour
 	_plate_bar = bar
-	var text := _label.font.get_string_size(player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x * PIXEL_SIZE
-	var size := Vector2(maxf(text + PLATE_PAD * 2.0, PLATE_HEIGHT), PLATE_HEIGHT)
+	var size := Vector2(maxf(_label.width + PLATE_PAD * 2.0, PLATE_HEIGHT), PLATE_HEIGHT)
 	_plate.scale = Vector3(size.x, size.y + pointer, 1.0)
+	_plate_material.set_shader_parameter("part_scale", size.y + pointer)
 	_plate_material.set_shader_parameter("size", size)
 	_plate_material.set_shader_parameter("pointer", pointer)
 	_plate_material.set_shader_parameter("plate_colour", FRIEND_PLATE if friend else colour)
@@ -328,10 +371,67 @@ func _dress_plate(player_name: String, friend: bool, colour: Color, bar: bool) -
 func fade(opacity: float) -> void:
 	_material.set_shader_parameter("opacity", opacity)
 	_plate_material.set_shader_parameter("opacity", opacity)
-	if label_fade_transparency and _instance_fade_works:
-		_label.transparency = 1.0 - opacity
-	else:
-		_label.modulate.a = opacity
+	_label.set_param(&"opacity", opacity)
+
+
+## Fades the tag out of the way ([param hide]) or back, on top of the opacity [method update] and [method fade] give it. [GSTagDeclutter] calls it.
+# hot-script: writes only when a tag starts or stops overlapping another; the engine runs the fade.
+func declutter(hide: bool) -> void:
+	if hide == cluttered:
+		return
+	cluttered = hide
+	var goal := 0.0 if hide else 1.0
+	if _clutter_tween != null:
+		_clutter_tween.kill()
+		_clutter_tween = null
+	if not is_inside_tree():
+		_material.set_shader_parameter("clutter", goal)
+		_plate_material.set_shader_parameter("clutter", goal)
+		_label.set_param(&"clutter", goal)
+		return
+	_clutter_tween = create_tween().set_parallel()
+	_ease_clutter(_material, goal)
+	_ease_clutter(_plate_material, goal)
+	for material: ShaderMaterial in _label.materials:
+		_ease_clutter(material, goal)
+
+
+# hot-script: three tweeners when a tag starts or stops overlapping another.
+func _ease_clutter(material: ShaderMaterial, goal: float) -> void:
+	_clutter_tween.tween_property(material, ^"shader_parameter/clutter", goal, CLUTTER_SEC)
+
+
+## Whether the name is on a team-mate's plate.
+func is_friend() -> bool:
+	return _plate_friend
+
+
+## Takes [member screen_max] into this tag's materials when it changed.
+func sync_screen_max() -> void:
+	if _screen_max == screen_max:
+		return
+	_screen_max = screen_max
+	_material.set_shader_parameter("screen_max", screen_max)
+	_plate_material.set_shader_parameter("screen_max", screen_max)
+	_label.set_param(&"screen_max", screen_max)
+
+
+## The box the tag covers on screen, in half screen heights from the middle, y up. [param local] is the tag's place in the camera's space
+## (in front of it, so z is negative) and [param focal] the camera projection's y scale. The same sums as the shader's.
+func screen_box(local: Vector3, focal: float) -> Rect2:
+	var depth := maxf(-local.z, 0.01)
+	var unit := scale.y * focal / depth
+	if screen_max > 0.0:
+		unit = minf(unit, screen_max * 2.0 / PLATE_HEIGHT)
+	var wide := _bar_size.x if _bar.visible else 0.0
+	var low := -_bar_size.y * 0.5
+	var high := _bar_size.y * 0.5
+	if _plate.visible:
+		wide = maxf(wide, _plate.scale.x)
+		high = _plate.position.y + _plate.scale.y * 0.5
+		if not _bar.visible:
+			low = _plate.position.y - _plate.scale.y * 0.5
+	return Rect2(local.x * focal / depth - wide * 0.5 * unit, local.y * focal / depth + low * unit, wide * unit, (high - low) * unit)
 
 
 ## Turns the whole tag to [param camera], so the fill stays on its background. Straight above or below, UP is colinear and the engine warns every frame: FORWARD stands in.

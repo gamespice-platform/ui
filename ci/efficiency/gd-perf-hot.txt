@@ -42,6 +42,8 @@ addons/gs_ui/hud/gs_starfield.gd
 addons/gs_ui/hud/gs_stat_bar.gd
 addons/gs_ui/hud/gs_status_lines.gd
 addons/gs_ui/hud/gs_table_view.gd
+addons/gs_ui/hud/gs_tag_declutter.gd
+addons/gs_ui/hud/gs_tag_name.gd
 addons/gs_ui/hud/gs_touch_buttons.gd
 addons/gs_ui/hud/gs_vitals.gd
 addons/gs_ui/hud/gs_weapon_icon_plate.gd

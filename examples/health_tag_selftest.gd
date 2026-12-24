@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/health_tag_selftest.tscn
 
-const CHECKS := 36
+const CHECKS := 48
 
 var _passed := 0
 var _failed := 0
@@ -27,9 +27,9 @@ func _check(cond: bool, what: String) -> void:
 func _check_walls_and_glow(tag: GSHealthTag) -> void:
 	tag.friend_through_walls = false
 	tag.update(1.0, false, true, "Bo", true, 0.016)
-	_check(not tag._label.no_depth_test and not "depth_test_disabled" in tag._plate_material.shader.code, "a team-mate's name is depth-tested with friend_through_walls off")
+	_check(_param(tag, "near_at") == 0.0 and _plate_param(tag, "near_at") == 0.0, "a team-mate's name is depth-tested with friend_through_walls off")
 	tag.update(1.0, false, true, "Bo", false, 0.016)
-	_check(tag._label.no_depth_test and "depth_test_disabled" in tag._plate_material.shader.code, "an enemy's still draws over")
+	_check(_param(tag, "near_at") == GSHealthTag.NEAR_AT and _plate_param(tag, "near_at") == GSHealthTag.NEAR_AT, "an enemy's still draws over")
 	var figure := Node3D.new()
 	var body := MeshInstance3D.new()
 	var gun := Node3D.new()
@@ -52,6 +52,96 @@ func _check_walls_and_glow(tag: GSHealthTag) -> void:
 	GSTeamGlow.apply(figure, Color.BLUE, true)
 	_check(body.material_overlay == own, "another overlay is left alone")
 	figure.queue_free()
+
+
+func _param(tag: GSHealthTag, param: String) -> Variant:
+	return tag._label.materials[0].get_shader_parameter(param)
+
+
+func _plate_param(tag: GSHealthTag, param: String) -> Variant:
+	return tag._plate_material.get_shader_parameter(param)
+
+
+## The name's glyphs: one quad each, centred, as wide as the font says.
+func _check_name_mesh(tag: GSHealthTag) -> void:
+	tag.update(1.0, false, true, "Bob", false, 0.016)
+	var font: Font = tag._label._font
+	_check(is_equal_approx(tag._label.width, font.get_string_size("Bob", HORIZONTAL_ALIGNMENT_LEFT, -1, GSHealthTag.FONT_SIZE).x * GSHealthTag.PIXEL_SIZE), "the name is as wide as its font draws it")
+	var drawn: ArrayMesh = tag._label.mesh
+	var points := 0
+	for i: int in drawn.get_surface_count():
+		points += drawn.surface_get_array_len(i)
+	_check(points == 18, "three letters are three quads (%d points)" % points)
+	var box := drawn.get_aabb()
+	_check(absf(box.get_center().x) < 0.02 and absf(box.get_center().y) < 0.04 and box.size.y > 0.1 and box.size.y < GSHealthTag.PLATE_HEIGHT, "the letters are centred and fit the plate (%s)" % box)
+	tag._label.text = ""
+	_check(drawn.get_surface_count() == 0, "no text draws nothing")
+	tag.update(1.0, false, true, "Bob", false, 0.016)
+
+
+## The size cap: how tall a plate is on screen near, far and zoomed, and that a tag takes a new cap.
+func _check_screen_size(tag: GSHealthTag, cam: Camera3D) -> void:
+	var tall := func(metres: float, fov: float) -> float:
+		cam.fov = fov
+		return tag.screen_box(Vector3(0.0, 0.0, -metres), cam.get_camera_projection().y.y).size.y * 0.5 * GSHealthTag.PLATE_HEIGHT / tag._plate.scale.y
+	tag.scale = Vector3.ONE
+	_check(is_equal_approx(tall.call(1.0, 75.0), GSHealthTag.SCREEN_MAX) and is_equal_approx(tall.call(10.0, 20.0), GSHealthTag.SCREEN_MAX), "a tag a metre off, or zoomed in on, stops at screen_max")
+	_check(tall.call(20.0, 75.0) < GSHealthTag.SCREEN_MAX * 0.5, "a far tag still shrinks with distance")
+	_check("* %s *" % GSHealthTag.PLATE_HEIGHT in GSHealthTag.FACING_CODE and "screen_max = %s;" % GSHealthTag.SCREEN_MAX in GSHealthTag.FACING_CODE, "the shader holds the same plate height and cap")
+	GSHealthTag.screen_max = 0.0
+	tag.sync_screen_max()
+	_check(_param(tag, "screen_max") == 0.0 and _plate_param(tag, "screen_max") == 0.0 and tall.call(1.0, 75.0) > 0.15, "screen_max 0 is no limit")
+	GSHealthTag.screen_max = GSHealthTag.SCREEN_MAX
+	tag.sync_screen_max()
+	await get_tree().process_frame
+
+
+func _named(player_name: String, friend: bool, at: Vector3) -> GSHealthTag:
+	var tag := GSHealthTag.new()
+	add_child(tag)
+	tag.position = at
+	tag.update(1.0, false, true, player_name, friend, 0.016)
+	return tag
+
+
+func _sweep(declutter: GSTagDeclutter, tags: Array[GSHealthTag], cam: Camera3D) -> void:
+	for tag: GSHealthTag in tags:
+		declutter.add(tag)
+	declutter.sweep(cam)
+
+
+## GSTagDeclutter: who keeps the place, that it holds, and that everyone comes back.
+func _check_declutter(cam: Camera3D) -> void:
+	cam.position = Vector3.ZERO
+	cam.rotation = Vector3.ZERO
+	cam.fov = 75.0
+	var near := _named("Near", false, Vector3(0.0, 0.0, -8.0))
+	var behind := _named("Behind", false, Vector3(0.1, 0.0, -9.0))
+	var aside := _named("Aside", false, Vector3(4.0, 0.0, -9.0))
+	var mate := _named("Mate", true, Vector3(4.1, 0.0, -5.0))
+	var tags: Array[GSHealthTag] = [behind, near, mate, aside]
+	var declutter := GSTagDeclutter.new()
+	_check(declutter.due(0.0) and not declutter.due(0.01) and declutter.due(GSTagDeclutter.EVERY_SEC), "a sweep is due at once, then every EVERY_SEC")
+	mate.position.x = 4.0 * 5.0 / 9.0
+	_sweep(declutter, tags, cam)
+	_check(not near.cluttered and behind.cluttered, "of two enemies in one place the nearer keeps its tag")
+	_check(not aside.cluttered and mate.cluttered, "an enemy's tag goes before a nearer team-mate's")
+	await get_tree().create_timer(GSHealthTag.CLUTTER_SEC + 0.2).timeout
+	_check(_param(behind, "clutter") == 0.0 and _plate_param(behind, "clutter") == 0.0 and _param(near, "clutter") == 1.0, "the hidden tag has faded out, plate and name, and the other has not")
+	behind.position.z = -7.8
+	_sweep(declutter, tags, cam)
+	_check(not near.cluttered and behind.cluttered, "a tag a little nearer does not take the place of the one shown")
+	behind.position.z = -5.0
+	_sweep(declutter, tags, cam)
+	_check(near.cluttered and not behind.cluttered, "one clearly nearer does")
+	near.position.x = -4.0
+	_sweep(declutter, tags, cam)
+	_check(not near.cluttered and not behind.cluttered, "both show once they are apart")
+	declutter.enabled = false
+	_sweep(declutter, tags, cam)
+	_check(not mate.cluttered, "off shows every tag")
+	for tag: GSHealthTag in tags:
+		tag.queue_free()
 
 
 func _run() -> void:
@@ -78,38 +168,25 @@ func _run() -> void:
 	_check(tag.global_transform.basis.is_finite() and absf(tag.global_transform.basis.z.normalized().dot(Vector3.UP)) > 0.99, "faces a camera straight above without a degenerate basis")
 	tag.face(null)
 	_check(true, "a null camera is ignored")
-	_check(tag._label.billboard == BaseMaterial3D.BILLBOARD_ENABLED and "INV_VIEW_MATRIX" in GSHealthTag.SHADER_CODE, "the name and the bar face every camera, not only the one face() was given")
-	_check(tag._label.no_depth_test and tag._label.outline_size == 0 and tag._label.render_priority == tag._material.render_priority and tag._label.render_priority == tag._plate_material.render_priority and tag._label.sorting_offset > tag._plate.sorting_offset, "the name draws over its own plate, and tags sort against each other by depth")
-	_check("depth_test_disabled" in GSHealthTag.PLATE_CODE and not "depth_test_disabled" in GSHealthTag.SHADER_CODE, "the plate draws through walls, the bar does not")
+	_check(GSHealthTag.FACING_CODE in GSHealthTag.NAME_CODE and GSHealthTag.FACING_CODE in GSHealthTag.SHADER_CODE and GSHealthTag.FACING_CODE in GSHealthTag.PLATE_CODE, "the name and the bar face every camera, not only the one face() was given")
+	_check(tag._label.materials[0].render_priority == tag._material.render_priority and tag._label.materials[0].render_priority == tag._plate_material.render_priority and tag._label.sorting_offset > tag._plate.sorting_offset, "the name draws over its own plate, and tags sort against each other by depth")
+	_check(_plate_param(tag, "near_at") == GSHealthTag.NEAR_AT and _param(tag, "near_at") == GSHealthTag.NEAR_AT and tag._material.get_shader_parameter("near_at") == null, "the plate and name draw through walls, the bar does not")
 	tag.configure(0.6, 0.06, true)
 	_check(is_equal_approx(tag._bar.scale.x, 0.6) and is_equal_approx(tag._bar.scale.y, 0.06 / GSHealthTag.BAR_SIZE.y), "configure sizes the bar")
 	_check(tag._material.get_shader_parameter("modern") == 1.0 and tag._label_gap < 0.2, "configure picks the modern look and a tighter name gap")
 	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 0.25)
-	tag._instance_fade_works = true
-	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 0.25)
-	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 0.25) and is_equal_approx(tag._label.transparency, 0.75) and tag._label.modulate.a == 1.0, "opacity fades the bar and the whole name (transparency, no glyph rebuild)")
+	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 0.25) and is_equal_approx(_param(tag, "opacity"), 0.25), "opacity fades the bar and the name")
 	tag.fade(0.4)
-	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 0.4) and is_equal_approx(tag._label.transparency, 0.6) and tag.visible, "fade changes the opacity alone")
-	GSHealthTag.label_fade_transparency = false
-	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 0.25)
-	_check(is_equal_approx(tag._label.modulate.a, 0.25) and tag._label.transparency == 0.0, "label_fade_transparency off fades the text colour")
-	tag.fade(0.4)
-	_check(is_equal_approx(tag._label.modulate.a, 0.4), "fade goes into the text colour with label_fade_transparency off")
-	GSHealthTag.label_fade_transparency = true
-	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 1.0)
-	_check(tag._label.transparency == 0.0 and tag._label.modulate.a == 1.0, "full opacity leaves the name opaque")
+	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 0.4) and is_equal_approx(_param(tag, "opacity"), 0.4) and tag.visible, "fade changes the opacity alone")
 	tag.update(0.5, true, true, "Ann", true, 0.016)
 	_check(is_equal_approx(tag._material.get_shader_parameter("opacity"), 1.0), "opacity defaults to opaque")
-	tag._instance_fade_works = false
-	tag.update(0.5, true, true, "Ann", true, 0.016, Color(0, 0, 0, 0), 1.0, 0.25)
-	_check(is_equal_approx(tag._label.modulate.a, 0.25) and tag._label.transparency == 0.0, "a renderer without instance transparency fades the text colour")
 	tag.update(1.0, false, true, "Bo", false, 0.016)
-	_check(tag._plate.visible and tag._plate_material.get_shader_parameter("plate_colour") == GSHealthTag.ENEMY_PLATE and tag._plate_material.get_shader_parameter("pointer") > 0.0 and tag._label.modulate == Color.WHITE, "an enemy with no bar: a red plate, a pointer, a white name")
+	_check(tag._plate.visible and tag._plate_material.get_shader_parameter("plate_colour") == GSHealthTag.ENEMY_PLATE and tag._plate_material.get_shader_parameter("pointer") > 0.0 and tag._label._ink == Color.WHITE, "an enemy with no bar: a red plate, a pointer, a white name")
 	tag.update(1.0, false, true, "Bo", true, 0.016)
 	_check(tag._plate_material.get_shader_parameter("plate_colour") == GSHealthTag.FRIEND_PLATE and tag._plate_material.get_shader_parameter("border_colour") == GSHealthTag.FRIEND_EDGE and tag._plate_material.get_shader_parameter("pointer") == 0.0, "a team-mate: a dark plate with a blue border, no pointer")
 	tag.enemy_plate = Color(1.0, 0.55, 0.1)
 	tag.update(1.0, false, true, "Bo", false, 0.016)
-	_check(tag._plate_material.get_shader_parameter("plate_colour") == tag.enemy_plate and tag._label.modulate == GSHealthTag.DARK_INK, "enemy_plate colours an untoned enemy, with a dark name on orange")
+	_check(tag._plate_material.get_shader_parameter("plate_colour") == tag.enemy_plate and tag._label._ink == GSHealthTag.DARK_INK and _param(tag, "ink") == GSHealthTag.DARK_INK, "enemy_plate colours an untoned enemy, with a dark name on orange")
 	tag.fade(0.5)
 	_check(is_equal_approx(tag._plate_material.get_shader_parameter("opacity"), 0.5), "fade takes the plate with it")
 	tag.update(1.0, false, true, "x".repeat(80), false, 0.016)
@@ -117,6 +194,9 @@ func _run() -> void:
 	tag.update(1.0, false, true, "", false, 0.016)
 	_check(not tag._plate.visible and not tag.visible, "no name and no bar hides the tag, plate and all")
 	_check_walls_and_glow(tag)
+	_check_name_mesh(tag)
+	await _check_screen_size(tag, cam)
+	await _check_declutter(cam)
 	var other := GSHealthTag.new()
 	_check(other._bar.mesh == tag._bar.mesh, "tags share one mesh")
 	other.free()

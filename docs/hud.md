@@ -185,6 +185,18 @@ Decided 2026-10-11 by grepping every game's HUD for its own version (`gs-ui-hud-
 - **Nine-patch or textured styling.** See "ships no art". A game assigns its own `Theme` and every widget here obeys it.
 - **Touch controls.** GameSpice Player Controller ships `GSFpsTouchSampler`, which turns fingers into commands and deliberately ships no layout. The on-screen buttons are a game's design.
 
+## Name tags in a crowd (API 44)
+
+`GSHealthTag` hangs over a player in the world, so three things can spoil it: your own hands, the next player's tag and the player standing too close.
+
+| What | How | Who acts |
+| --- | --- | --- |
+| Hands and weapons are drawn over a tag | the tag's shaders test depth themselves: anything nearer the eye than `NEAR_AT` (1 m) covers it, a head or a wall further away does not | nobody; a wall within a metre of the eye covers a tag too |
+| A tag near the eye stays small | `GSHealthTag.screen_max`, the most of the screen's height a tag may take (`SCREEN_MAX`, 0.035; 0 for no cap), kept by the shader | a game sets the static once |
+| Tags do not cover each other | `GSTagDeclutter`: `add(tag)` for each tag, then `sweep(camera)`; an enemy's tag stays before a team-mate's, then the nearest, and the rest fade out until they have room | a game calls it about ten times a second, from a `Timer` or behind `due(delta)` |
+
+Nothing here runs a script per frame: the shader does the first two and an engine tween the fade. `examples/health_tag_selftest.tscn` checks the rules; how a tag looks needs a real frame (`tools/screenshot_tags.sh` in game-fatal-contact).
+
 ## Loadout bar
 
 `GSLoadoutBar` (`addons/gs_ui/hud/gs_loadout_bar.gd`, a `GSHudPiece`, API 26) is one horizontal row of slots, anchored at the control's right edge, with an optional weight bar over it. It came from game-zombie-zone's `ZzLoadoutBar` (2026-11-26). It takes values only, never a game object; the host builds the array each frame and an equal row redraws nothing.

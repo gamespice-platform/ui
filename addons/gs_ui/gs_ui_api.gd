@@ -74,5 +74,7 @@ extends RefCounted
 # 41: GSWeaponIcons.OWN_TAGS bow, crossbow, spear and shield; GSIconSet.map_from(sheet, key, cell).
 # 42: GSTeamGlow; GSHealthTag.friend_through_walls.
 # 43: GSWinnerReveal: names and scores draw over the figures; a figure never reaches the score line.
-const LEVEL := 43
+# 44: GSHealthTag stays behind what is held in front of the eye and stops growing at screen_max of the screen; GSTagDeclutter, GSTagName;
+#    label_fade_transparency is gone (a fade never builds glyphs again).
+const LEVEL := 44
 const OLDEST := 1
