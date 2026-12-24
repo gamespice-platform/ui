@@ -23,6 +23,35 @@ func _check(cond: bool, what: String) -> void:
 		print("  FAIL  %s" % what)
 
 
+## GSHealthTag.friend_through_walls and GSTeamGlow.
+func _check_walls_and_glow(tag: GSHealthTag) -> void:
+	tag.friend_through_walls = false
+	tag.update(1.0, false, true, "Bo", true, 0.016)
+	_check(not tag._label.no_depth_test and not "depth_test_disabled" in tag._plate_material.shader.code, "a team-mate's name is depth-tested with friend_through_walls off")
+	tag.update(1.0, false, true, "Bo", false, 0.016)
+	_check(tag._label.no_depth_test and "depth_test_disabled" in tag._plate_material.shader.code, "an enemy's still draws over")
+	var figure := Node3D.new()
+	var body := MeshInstance3D.new()
+	var gun := Node3D.new()
+	var barrel := MeshInstance3D.new()
+	gun.add_child(barrel)
+	figure.add_child(body)
+	figure.add_child(gun)
+	add_child(figure)
+	GSTeamGlow.apply(figure, Color.BLUE, true, [gun])
+	_check(body.material_overlay != null and body.ignore_occlusion_culling and barrel.material_overlay == null, "the glow dresses the figure, not what is skipped")
+	_check(body.material_overlay.render_priority < body.material_overlay.next_pass.render_priority, "every silhouette is written before any outline")
+	GSTeamGlow.apply(figure, Color.BLUE, false, [gun])
+	_check(not body.ignore_occlusion_culling and not "depth_test_disabled" in (body.material_overlay.next_pass as ShaderMaterial).shader.code, "without through walls the outline is depth-tested")
+	GSTeamGlow.clear(figure)
+	_check(body.material_overlay == null and not body.ignore_occlusion_culling, "clear takes it off")
+	var own := StandardMaterial3D.new()
+	body.material_overlay = own
+	GSTeamGlow.apply(figure, Color.BLUE, true)
+	_check(body.material_overlay == own, "another overlay is left alone")
+	figure.queue_free()
+
+
 func _run() -> void:
 	print("gs-ui health tag self-test")
 	var tag := GSHealthTag.new()
@@ -85,31 +114,7 @@ func _run() -> void:
 	_check(tag._label.text.length() == GSHealthTag.NAME_MAX and tag._label.text.ends_with("…"), "a long name is cut")
 	tag.update(1.0, false, true, "", false, 0.016)
 	_check(not tag._plate.visible and not tag.visible, "no name and no bar hides the tag, plate and all")
-	tag.friend_through_walls = false
-	tag.update(1.0, false, true, "Bo", true, 0.016)
-	_check(not tag._label.no_depth_test and not "depth_test_disabled" in tag._plate_material.shader.code, "a team-mate's name is depth-tested with friend_through_walls off")
-	tag.update(1.0, false, true, "Bo", false, 0.016)
-	_check(tag._label.no_depth_test and "depth_test_disabled" in tag._plate_material.shader.code, "an enemy's still draws over")
-	var figure := Node3D.new()
-	var body := MeshInstance3D.new()
-	var gun := Node3D.new()
-	var barrel := MeshInstance3D.new()
-	gun.add_child(barrel)
-	figure.add_child(body)
-	figure.add_child(gun)
-	add_child(figure)
-	GSTeamGlow.apply(figure, Color.BLUE, true, [gun])
-	_check(body.material_overlay != null and body.ignore_occlusion_culling and barrel.material_overlay == null, "the glow dresses the figure, not what is skipped")
-	_check(body.material_overlay.render_priority < body.material_overlay.next_pass.render_priority, "every silhouette is written before any outline")
-	GSTeamGlow.apply(figure, Color.BLUE, false, [gun])
-	_check(not body.ignore_occlusion_culling and not "depth_test_disabled" in (body.material_overlay.next_pass as ShaderMaterial).shader.code, "without through walls the outline is depth-tested")
-	GSTeamGlow.clear(figure)
-	_check(body.material_overlay == null and not body.ignore_occlusion_culling, "clear takes it off")
-	var own := StandardMaterial3D.new()
-	body.material_overlay = own
-	GSTeamGlow.apply(figure, Color.BLUE, true)
-	_check(body.material_overlay == own, "another overlay is left alone")
-	figure.queue_free()
+	_check_walls_and_glow(tag)
 	var other := GSHealthTag.new()
 	_check(other._bar.mesh == tag._bar.mesh, "tags share one mesh")
 	other.free()
