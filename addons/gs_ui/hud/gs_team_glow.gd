@@ -77,11 +77,11 @@ static func material(colour: Color, through_walls: bool) -> ShaderMaterial:
 		mask_shader.code = MASK_CODE % depth
 		var glow_shader := Shader.new()
 		glow_shader.code = GLOW_CODE % depth
-		var rim := _shell(glow_shader, colour, WIDTH_PX, WIDTH_MAX_M, STRENGTH, -2)
-		rim.next_pass = _shell(glow_shader, colour, HALO_PX, HALO_MAX_M, HALO_STRENGTH, -1)
+		var rim := _shell(glow_shader, colour, WIDTH_PX, WIDTH_MAX_M, STRENGTH, 0)
+		rim.next_pass = _shell(glow_shader, colour, HALO_PX, HALO_MAX_M, HALO_STRENGTH, 1)
 		var mask := ShaderMaterial.new()
 		mask.shader = mask_shader
-		mask.render_priority = -3
+		mask.render_priority = -1
 		mask.next_pass = rim
 		mask.set_meta(_MARK, true)
 		cache[key] = mask

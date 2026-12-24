@@ -179,7 +179,7 @@ func _init() -> void:
 	var shared := _shared()
 	_material = ShaderMaterial.new()
 	_material.shader = shared["shader"]
-	_material.render_priority = 1
+	_material.render_priority = 2
 	_bar = MeshInstance3D.new()
 	_bar.name = "Bar"
 	_bar.mesh = shared["mesh"]
@@ -189,7 +189,7 @@ func _init() -> void:
 
 	_plate_material = ShaderMaterial.new()
 	_plate_material.shader = shared["plate_shader"]
-	_plate_material.render_priority = 1
+	_plate_material.render_priority = 2
 	_plate = MeshInstance3D.new()
 	_plate.name = "Plate"
 	_plate.mesh = shared["plate_mesh"]
@@ -217,7 +217,7 @@ func _init() -> void:
 	# The glyphs are tiny and sit at the head: the depth test cut them against the body and the bar behind them at range (a name read
 	# half-eaten at 2.4 m). Drawn over its plate through [constant NAME_SORT].
 	_label.no_depth_test = true
-	_label.render_priority = 1
+	_label.render_priority = 2
 	_label.sorting_use_aabb_center = false
 	_label.sorting_offset = NAME_SORT
 	_label.position = Vector3(0.0, BAR_SIZE.y * 0.5 + 0.175, 0.001)
