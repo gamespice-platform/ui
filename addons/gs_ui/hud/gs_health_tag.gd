@@ -18,7 +18,7 @@ const FRIEND_PLATE := Color(0.02, 0.07, 0.14, 0.86)
 ## The name's size in font units and metres per unit, and the plate round it (metres).
 const FONT_SIZE := 64
 const PIXEL_SIZE := 0.0036
-const PLATE_HEIGHT := 0.25
+const PLATE_HEIGHT := 0.27
 const PLATE_PAD := 0.08
 ## The pointer under an enemy's plate, metres; drawn only when no bar is under the plate.
 const POINTER := 0.09
@@ -63,7 +63,7 @@ void fragment() {
 	float trail_on = 1.0 - smoothstep(trail - px, trail + px, u);
 	vec3 back = vec3(0.01, 0.012, 0.018);
 	// The track keeps a dim cast of the fill, so an empty bar still says whose it is.
-	vec3 track = mix(vec3(0.03, 0.035, 0.05), fill_colour.rgb, 0.16);
+	vec3 track = mix(vec3(0.008, 0.009, 0.013), fill_colour.rgb, 0.035);
 	vec3 col = mix(back, track, well);
 	col = mix(col, vec3(1.0), trail_on * (1.0 - fill_on) * well);
 	// Flat and bright, a lit top edge and a shaded foot; a classic bar adds a gloss and an accent rim.
