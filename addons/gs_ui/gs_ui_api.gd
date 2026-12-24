@@ -40,7 +40,7 @@ extends RefCounted
 # 20: GSUiForm conditional rows (`visible_if` in a schema) and vector2/vector3 fields (GSFormRow.type_component).
 # 21: GSHitFeedback, the hit marker and damage numbers mounted and fed together (mount, confirm_hit).
 # 22: GSHudElementCvars (cl_hud_show_<element>, cl_hud_scale; perf panel off by default).
-# 23: GSHealthTag, the pill health bar and name over another player's head (update, face).
+# 23: GSHealthTag, the health bar and name over another player's head (update, face).
 # 24: GSUiGamespice (Gamespice's tokens, card, focus ring, primary/ghost buttons, rows, fit_factor)
 #     and GSServerList (a focusable, phone-width server list that takes rows as dictionaries).
 # 25: GSHealthTag.configure (per-game name/bar visibility, hover reveal, opacity).
