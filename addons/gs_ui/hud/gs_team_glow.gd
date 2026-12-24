@@ -2,18 +2,23 @@
 class_name GSTeamGlow
 extends RefCounted
 
-## A soft outline round a team-mate's figure, drawn through walls when asked. [method apply] dresses every mesh under a node
+## A soft glow round a team-mate's figure, drawn through walls when asked. [method apply] dresses every mesh under a node
 ## with a material overlay and [method clear] takes it off; nothing runs per frame after that. Client side, drawing only.
 ##
-## Two passes per mesh. The first writes the figure's silhouette into the stencil buffer and draws nothing; the second draws
-## the figure grown by a few screen pixels, only outside that silhouette, fading toward its outer edge. Every silhouette is
-## written before any outline (render priority), so a figure made of several meshes has one outline and no inner lines.
-## Works in all renderers (stencil, Godot 4.5). Name tags draw at a higher priority and stay on top.
+## Three passes per mesh. The first writes the figure's silhouette into the stencil buffer and draws nothing; the next two
+## draw the figure grown by a few screen pixels (a bright rim) and by more (a faint halo). Each marks the stencil as it
+## draws, so a pixel is blended once: no inner lines and no blotches where limbs overlap. The order is render priority's,
+## below the name tags, which stay on top.
+## Works in all renderers (stencil, Godot 4.5).
 
-## Outline width in pixels of a 1080-pixel-high view, its cap in metres (a distant figure is not swallowed) and its strength.
-const WIDTH_PX := 4.5
-const WIDTH_MAX_M := 0.07
-const STRENGTH := 0.85
+## The rim and the halo: width in pixels of a 1080-pixel-high view, its cap in metres (a distant figure is not swallowed)
+## and strength.
+const WIDTH_PX := 3.5
+const WIDTH_MAX_M := 0.05
+const STRENGTH := 0.9
+const HALO_PX := 10.0
+const HALO_MAX_M := 0.14
+const HALO_STRENGTH := 0.28
 const _MARK := &"gs_team_glow"
 const _CACHE := &"gs_team_glow_materials"
 
@@ -30,7 +35,7 @@ void fragment() {
 const GLOW_CODE := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_front, depth_draw_never, shadows_disabled, fog_disabled%s;
-stencil_mode read, compare_not_equal, 1;
+stencil_mode read, write, compare_not_equal, 1;
 uniform vec4 colour : source_color = vec4(0.2, 0.66, 1.0, 1.0);
 uniform float width_px = 4.5;
 uniform float width_max = 0.07;
@@ -72,19 +77,26 @@ static func material(colour: Color, through_walls: bool) -> ShaderMaterial:
 		mask_shader.code = MASK_CODE % depth
 		var glow_shader := Shader.new()
 		glow_shader.code = GLOW_CODE % depth
-		var glow := ShaderMaterial.new()
-		glow.shader = glow_shader
-		glow.set_shader_parameter("colour", colour)
-		glow.set_shader_parameter("width_px", WIDTH_PX)
-		glow.set_shader_parameter("width_max", WIDTH_MAX_M)
-		glow.set_shader_parameter("strength", STRENGTH)
+		var rim := _shell(glow_shader, colour, WIDTH_PX, WIDTH_MAX_M, STRENGTH, -2)
+		rim.next_pass = _shell(glow_shader, colour, HALO_PX, HALO_MAX_M, HALO_STRENGTH, -1)
 		var mask := ShaderMaterial.new()
 		mask.shader = mask_shader
-		mask.render_priority = -1
-		mask.next_pass = glow
+		mask.render_priority = -3
+		mask.next_pass = rim
 		mask.set_meta(_MARK, true)
 		cache[key] = mask
 	return cache[key]
+
+
+static func _shell(shader: Shader, colour: Color, width_px: float, width_max: float, strength: float, priority: int) -> ShaderMaterial:
+	var shell := ShaderMaterial.new()
+	shell.shader = shader
+	shell.render_priority = priority
+	shell.set_shader_parameter("colour", colour)
+	shell.set_shader_parameter("width_px", width_px)
+	shell.set_shader_parameter("width_max", width_max)
+	shell.set_shader_parameter("strength", strength)
+	return shell
 
 
 ## Outlines every mesh at and under [param root] in [param colour], through walls when [param through_walls] (those

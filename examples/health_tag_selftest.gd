@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/health_tag_selftest.tscn
 
-const CHECKS := 35
+const CHECKS := 36
 
 var _passed := 0
 var _failed := 0
@@ -41,6 +41,8 @@ func _check_walls_and_glow(tag: GSHealthTag) -> void:
 	GSTeamGlow.apply(figure, Color.BLUE, true, [gun])
 	_check(body.material_overlay != null and body.ignore_occlusion_culling and barrel.material_overlay == null, "the glow dresses the figure, not what is skipped")
 	_check(body.material_overlay.render_priority < body.material_overlay.next_pass.render_priority, "every silhouette is written before any outline")
+	var rim := body.material_overlay.next_pass as ShaderMaterial
+	_check(rim.render_priority < rim.next_pass.render_priority and rim.next_pass.render_priority < 0, "the rim draws before the halo, both under the name tags")
 	GSTeamGlow.apply(figure, Color.BLUE, false, [gun])
 	_check(not body.ignore_occlusion_culling and not "depth_test_disabled" in (body.material_overlay.next_pass as ShaderMaterial).shader.code, "without through walls the outline is depth-tested")
 	GSTeamGlow.clear(figure)
