@@ -178,11 +178,20 @@ func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 
-	if expire(Time.get_ticks_msec()) == 0 and fade_sec > 0.0 and not _lines.is_empty():
-		# Redrawn every frame only while something could be fading. A feed with lines
-		# that never expire redraws once.
-		if not hold and lifetime_sec > 0.0:
-			queue_redraw()
+	var now := Time.get_ticks_msec()
+
+	if expire(now) == 0 and _is_fading(now):
+		queue_redraw()
+
+
+## Whether a frame at [param now_ms] can differ from the last one. Lines are oldest first
+## and share one lifetime, so only the first one says whether anything is fading; a feed
+## that redraws before then measures and outlines every string for an identical picture.
+func _is_fading(now_ms: int) -> bool:
+	if hold or lifetime_sec <= 0.0 or fade_sec <= 0.0 or _lines.is_empty():
+		return false
+
+	return now_ms - int(_lines[0]["at_ms"]) >= int((lifetime_sec - fade_sec) * 1000.0)
 
 
 ## How opaque a line should be, from its age.

@@ -38,6 +38,24 @@ func _test_settings_screen() -> void:
 
 	_check_settings_scroll(plain)
 
+	# build() runs before the screen is on a stack; the form must still take the stack's look.
+	var was := stack.current_ui_theme()
+	stack.pop()
+	stack.set_ui_theme(GSUiTheme.space())
+	var themed := GSSettingsScreen.new()
+	themed.name = "ThemedSettings"
+	themed.id_override = &"themed_settings"
+	_check(themed.build(TestConfig.new()).ok, "a screen builds before it has a stack")
+	stack.register(themed)
+	stack.push(&"themed_settings")
+	_check(
+		themed.panel.look == stack.current_ui_theme(),
+		"and its form takes the stack's theme, not the default"
+	)
+	stack.pop()
+	stack.set_ui_theme(was)
+	stack.push(&"settings")
+
 	plain.panel._edited("port", 4242)
 	plain.apply()
 	_check(

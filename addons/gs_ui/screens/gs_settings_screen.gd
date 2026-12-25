@@ -219,6 +219,8 @@ func apply() -> void:
 ## console and then opened the menu would find Apply putting it back.
 func _on_push() -> void:
 	if panel != null:
+		# build() ran before this screen had a stack, so it saw the default theme.
+		panel.look = ui_theme()
 		var _ignored := _rebind()
 
 

@@ -842,6 +842,8 @@ func _test_feed() -> void:
 		0.05
 	)
 	_close(feed.opacity_of(line, now + 5000), 0.0, "to nothing")
+	_check(not feed._is_fading(now + 1000), "a feed with nothing fading does not redraw")
+	_check(feed._is_fading(now + 4500), "and redraws once its oldest line fades")
 
 	# Held lines never expire. A chat message that fades while you are reading it is
 	# a message you have to ask someone to repeat.
