@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/health_tag_selftest.tscn
 
-const CHECKS := 48
+const CHECKS := 49
 
 var _passed := 0
 var _failed := 0
@@ -142,6 +142,43 @@ func _check_declutter(cam: Camera3D) -> void:
 	_check(not mate.cluttered, "off shows every tag")
 	for tag: GSHealthTag in tags:
 		tag.queue_free()
+	_check_native_sweep(cam)
+
+
+## The native sweep and the script's hide the same tags, crowd after crowd: each has its own tags, so each keeps its own memory.
+func _check_native_sweep(cam: Camera3D) -> void:
+	if not ClassDB.class_exists(GSTagDeclutter.SWEEP_CLASS):
+		print("  no native sweep here: the script swept both crowds")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	var sides: Array[Array] = [[], []]
+	for i in 40:
+		for side: Array in sides:
+			side.append(_named("Player %d" % (i * i), i % 3 == 0, Vector3.ZERO))
+	var sweeps: Array[GSTagDeclutter] = [GSTagDeclutter.new(), GSTagDeclutter.new()]
+	var differ := 0
+	var hidden := 0
+	for round_i in 60:
+		cam.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-PI, PI), 0.0)
+		sweeps[0].enabled = round_i % 10 != 9
+		sweeps[1].enabled = sweeps[0].enabled
+		for i in 40:
+			var at := Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-20.0, 20.0))
+			sides[0][i].position = at
+			sides[1][i].position = at
+		for s in 2:
+			GSTagDeclutter.native = s == 0
+			var crowd: Array[GSHealthTag] = []
+			crowd.assign(sides[s])
+			_sweep(sweeps[s], crowd, cam)
+		for i in 40:
+			differ += int(sides[0][i].cluttered != sides[1][i].cluttered or sides[0][i]._screen_max != sides[1][i]._screen_max)
+			hidden += int(sides[0][i].cluttered)
+	GSTagDeclutter.native = true
+	_check(differ == 0 and hidden > 100, "the native sweep hides the tags the script hides (%d differ, %d hidden)" % [differ, hidden])
+	for side: Array in sides:
+		for tag: GSHealthTag in side:
+			tag.queue_free()
 
 
 func _run() -> void:

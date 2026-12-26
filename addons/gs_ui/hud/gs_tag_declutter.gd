@@ -15,6 +15,11 @@ const HOLD := 0.9
 ## Added to a team-mate's rank, millimetres: behind every enemy.
 const FRIEND_RANK := 1 << 24
 const INDEX_BITS := 10
+## GameSpice Sim's sweep, found by name; without it [method _sweep_script] runs.
+const SWEEP_CLASS := &"GSSimTagDeclutter"
+
+## Off: the script sweeps (the parity suite).
+static var native := true
 
 ## Off shows every tag again.
 var enabled: bool = true
@@ -23,6 +28,15 @@ var _tags: Array[GSHealthTag] = []
 var _boxes: Array[Rect2] = []
 var _order := PackedInt64Array()
 var _kept: Array[Rect2] = []
+## The native sweep; null without the library, or for a subclass of this script.
+var _sweeper: Object = null
+## Whether every tag since the last sweep has the stock script: a subclass may measure its box its own way.
+var _stock: bool = true
+
+
+func _init() -> void:
+	if get_script() == GSTagDeclutter and ClassDB.class_exists(SWEEP_CLASS):
+		_sweeper = ClassDB.instantiate(SWEEP_CLASS)
 
 
 ## Whether it is time to sweep, [param delta] seconds after the last call.
@@ -38,22 +52,32 @@ func due(delta: float) -> bool:
 func add(tag: GSHealthTag) -> void:
 	if tag != null and tag.is_visible_in_tree() and _tags.size() < 1 << INDEX_BITS:
 		_tags.append(tag)
+		_stock = _stock and tag.get_script() == GSHealthTag
 
 
 ## Shows and hides the tags added since the last sweep, as [param camera] sees them.
-# hot-script: EVERY_SEC apart, over the tags on screen.
 func sweep(camera: Camera3D) -> void:
+	var focal := camera.get_camera_projection().y.y if camera != null else 0.0
+	var view := camera.get_camera_transform().affine_inverse() if camera != null else Transform3D.IDENTITY
+	if native and _stock and _sweeper != null:
+		_sweeper.call(&"sweep", _tags, view, focal, enabled and camera != null, GSHealthTag.screen_max)  # perf-lint: allow dynamic_call optional native class, once a sweep
+	else:
+		_sweep_script(view, focal, enabled and camera != null)
+	_tags.clear()
+	_stock = true
+
+
+# native-twin: GSSimTagDeclutter.sweep
+func _sweep_script(view: Transform3D, focal: float, ranked: bool) -> void:
 	_order.clear()
 	_boxes.clear()
 	_kept.clear()
-	var focal := camera.get_camera_projection().y.y if camera != null else 0.0
-	var view := camera.get_camera_transform().affine_inverse() if camera != null else Transform3D.IDENTITY
 	for i: int in _tags.size():
 		var tag := _tags[i]
 		tag.sync_screen_max()
 		var local := view * tag.global_position
 		_boxes.append(tag.screen_box(local, focal))
-		if not enabled or camera == null or local.z >= 0.0:
+		if not ranked or local.z >= 0.0:
 			tag.declutter(false)
 			continue
 		var rank := int(-local.z * (1.0 if tag.cluttered else HOLD) * 1000.0) + (FRIEND_RANK if tag.is_friend() else 0)
@@ -73,4 +97,3 @@ func sweep(camera: Camera3D) -> void:
 		tag.declutter(hide)
 		if not hide:
 			_kept.append(box)
-	_tags.clear()
