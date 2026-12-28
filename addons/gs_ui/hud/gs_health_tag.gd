@@ -291,30 +291,9 @@ func fade(opacity: float) -> void:
 
 
 ## Fades the tag out of the way ([param hide]) or back, on top of the opacity [method update] and [method fade] give it. [GSTagDeclutter] calls it.
-# hot-script: writes only when a tag starts or stops overlapping another; the engine runs the fade.
 func declutter(hide: bool) -> void:
-	if hide == cluttered:
-		return
-	cluttered = hide
-	var goal := 0.0 if hide else 1.0
-	if _clutter_tween != null:
-		_clutter_tween.kill()
-		_clutter_tween = null
-	if not is_inside_tree():
-		_material.set_shader_parameter("clutter", goal)
-		_plate_material.set_shader_parameter("clutter", goal)
-		_label.set_param(&"clutter", goal)
-		return
-	_clutter_tween = create_tween().set_parallel()
-	_ease_clutter(_material, goal)
-	_ease_clutter(_plate_material, goal)
-	for material: ShaderMaterial in _label.materials:
-		_ease_clutter(material, goal)
-
-
-# hot-script: three tweeners when a tag starts or stops overlapping another.
-func _ease_clutter(material: ShaderMaterial, goal: float) -> void:
-	_clutter_tween.tween_property(material, ^"shader_parameter/clutter", goal, CLUTTER_SEC)
+	if _measured != null:
+		_measured.call(&"declutter", self, hide, CLUTTER_SEC)  # perf-lint: allow dynamic_call one native call, only when a tag starts or stops overlapping
 
 
 ## Whether the name is on a team-mate's plate.
