@@ -195,6 +195,8 @@ Decided 2026-10-11 by grepping every game's HUD for its own version (`gs-ui-hud-
 | A tag near the eye stays small | `GSHealthTag.screen_max`, the most of the screen's height a tag may take (`SCREEN_MAX`, 0.035; 0 for no cap), kept by the shader | a game sets the static once |
 | Tags do not cover each other | `GSTagDeclutter`: `add(tag)` for each tag, then `sweep(camera)`; an enemy's tag stays before a team-mate's, then the nearest, and the rest fade out until they have room | a game calls it about ten times a second, from a `Timer` or behind `due(delta)` |
 
+A game with many tags queues them on a `GSHealthTagBatch` (`add`, then one `flush(camera, delta)` a frame): GameSpice Sim places, turns and draws them all in one call. A tag, a batch and the sweep all need GameSpice Sim.
+
 Nothing here runs a script per frame: the shader does the first two and an engine tween the fade. `examples/health_tag_selftest.tscn` checks the rules; how a tag looks needs a real frame (`tools/screenshot_tags.sh` in game-fatal-contact).
 
 ## Loadout bar
