@@ -8,7 +8,6 @@ extends Node3D
 
 const BAR_SIZE := Vector2(1.0, 0.115)
 const FILL_FULL := Color(0.30, 0.88, 0.50)
-const FILL_MID := Color(1.0, 0.78, 0.22)
 const FILL_LOW := Color(1.0, 0.27, 0.27)
 ## The plate colours when [method update] is given no tone: an enemy's fill ([member enemy_plate]'s default), a team-mate's border.
 const ENEMY_PLATE := Color(0.92, 0.02, 0.02)
@@ -18,13 +17,8 @@ const FRIEND_PLATE := Color(0.02, 0.07, 0.14, 0.86)
 const FONT_SIZE := 64
 const PIXEL_SIZE := 0.0036
 const PLATE_HEIGHT := 0.28
-const PLATE_PAD := 0.08
-## The pointer under an enemy's plate, metres; drawn only when no bar is under the plate.
-const POINTER := 0.09
 ## A longer name is cut to this many characters, the last an ellipsis: the plate is as wide as the name.
 const NAME_MAX := 24
-## A name on an enemy plate brighter than this (orange) is written dark, white on it is hard to read.
-const DARK_INK_ABOVE := 0.45
 const DARK_INK := Color(0.07, 0.03, 0.0)
 ## How far the name is pulled toward the camera when tags are sorted, so it draws over its own plate and under a nearer tag's.
 const NAME_SORT := 0.06
@@ -203,7 +197,6 @@ var friend_through_walls: bool = true
 ## Whether the plate and name are depth-tested now.
 var _walled: bool = false
 var trail_fraction: float = 1.0
-var _target: float = 1.0
 ## The size and look the bar was last [method configure]d to; [method configure] writes nothing when they are unchanged.
 var _bar_size := BAR_SIZE
 var _modern: bool = false
@@ -211,6 +204,9 @@ var _label_gap: float = BAR_SIZE.y * 0.5 + 0.175
 ## The tallest a name plate may be drawn, as a part of the screen's height, however close its player or strong the zoom; 0 is no limit.
 ## A tag takes a new value on its next [method sync_screen_max], which [GSTagDeclutter] calls.
 static var screen_max: float = SCREEN_MAX
+## GameSpice Sim draws, turns and measures the tags; the fields above are its memory of each.
+static var _drawn: Object = GSNativeHooks.make(&"GSSimHealthTag", "no name or health bar shows over a head")
+static var _measured: Object = GSNativeHooks.make(&"GSSimTagDeclutter", "name tags cover each other")
 
 
 func _init() -> void:
@@ -280,91 +276,12 @@ func configure(width: float, height: float, modern: bool) -> void:
 	_label_gap = size.y * 0.5 + (0.16 if modern else 0.175)
 
 
-## Colour of a fill at [param fraction]: green, through amber, to red.
-static func fill_for(fraction: float) -> Color:
-	var f := clampf(fraction, 0.0, 1.0)
-	return FILL_MID.lerp(FILL_FULL, smoothf((f - 0.35) / 0.35)) if f > 0.35 else FILL_LOW.lerp(FILL_MID, smoothf(f / 0.35))
-
-
-static func smoothf(x: float) -> float:
-	var t := clampf(x, 0.0, 1.0)
-	return t * t * (3.0 - 2.0 * t)
-
-
 ## Draws what is asked: the bar at [param fraction] when [param bar], the [param player_name] when
 ## [param named] (on a team-mate's plate when [param friend], else an enemy's). Hidden when it has neither. A [param tone] with
 ## alpha above 0 replaces the health-graded fill and colours the plate (an enemy's fill, a team-mate's border); [param tag_scale] sizes the whole tag; [param opacity] (0 to 1) fades the bar and the name.
 func update(fraction: float, bar: bool, named: bool, player_name: String, friend: bool, delta: float, tone: Color = Color(0, 0, 0, 0), tag_scale: float = 1.0, opacity: float = 1.0) -> void:
-	named = named and not player_name.is_empty()
-	visible = bar or named
-	_bar.visible = bar
-	_label.visible = named
-	scale = Vector3.ONE * tag_scale
-	var label_y := _label_gap if bar else 0.0
-	if _label.position.y != label_y:
-		_label.position.y = label_y
-		_label.set_param(&"lift", label_y)
-	_target = clampf(fraction, 0.0, 1.0)
-	# The bar eases to its mark and the trail waits a beat, then drains; a heal lifts both at once.
-	var ease_k := 1.0 - exp(-14.0 * delta)
-	shown_fraction = _target if absf(shown_fraction - _target) < 0.002 else lerpf(shown_fraction, _target, ease_k)
-	if trail_fraction < shown_fraction:
-		trail_fraction = shown_fraction
-	else:
-		trail_fraction = maxf(shown_fraction, trail_fraction - 0.45 * delta)
-	var accent := Color(0.55, 0.9, 1.0) if friend else Color(1.0, 0.55, 0.5)
-	_material.set_shader_parameter("fraction", shown_fraction)
-	_material.set_shader_parameter("trail", trail_fraction)
-	_material.set_shader_parameter("fill_colour", fill_for(shown_fraction) if tone.a == 0.0 else tone)
-	_material.set_shader_parameter("accent", accent)
-	_material.set_shader_parameter("opacity", opacity)
-	if named:
-		if player_name != _name_in:
-			_name_in = player_name
-			_name_shown = player_name if player_name.length() <= NAME_MAX else player_name.left(NAME_MAX - 1) + "…"  # perf-lint: allow string_build once per changed name, and only for one over NAME_MAX
-		_label.text = _name_shown
-		var colour := tone if tone.a > 0.0 else (FRIEND_EDGE if friend else enemy_plate)
-		var ink := Color(0.86, 0.95, 1.0) if friend else (DARK_INK if colour.get_luminance() > DARK_INK_ABOVE else Color.WHITE)
-		_label.set_ink(ink)
-		_label.set_param(&"opacity", opacity)
-		_wall(friend and not friend_through_walls)
-		_dress_plate(_name_shown, friend, colour, bar)
-		_plate_material.set_shader_parameter("opacity", opacity)
-	_plate.visible = named
-
-
-## Depth-tests the plate and name where they hang when [param walled], so a wall hides them.
-func _wall(walled: bool) -> void:
-	if walled == _walled:
-		return
-	_walled = walled
-	var near_at := 0.0 if walled else NEAR_AT
-	_plate_material.set_shader_parameter("near_at", near_at)
-	_label.set_param(&"near_at", near_at)
-
-
-## Sizes and colours the plate behind [param player_name].
-func _dress_plate(player_name: String, friend: bool, colour: Color, bar: bool) -> void:
-	var pointer := 0.0 if friend or bar else POINTER
-	# The pointer hangs under the plate, so the quad's middle is half of it lower.
-	var middle := _label.position.y - pointer * 0.5
-	if middle != _plate.position.y:
-		_plate.position.y = middle
-		_plate_material.set_shader_parameter("lift", middle)
-	if _plate_built and player_name == _plate_name and friend == _plate_friend and colour == _plate_colour and bar == _plate_bar:
-		return
-	_plate_built = true
-	_plate_name = player_name
-	_plate_friend = friend
-	_plate_colour = colour
-	_plate_bar = bar
-	var size := Vector2(maxf(_label.width + PLATE_PAD * 2.0, PLATE_HEIGHT), PLATE_HEIGHT)
-	_plate.scale = Vector3(size.x, size.y + pointer, 1.0)
-	_plate_material.set_shader_parameter("part_scale", size.y + pointer)
-	_plate_material.set_shader_parameter("size", size)
-	_plate_material.set_shader_parameter("pointer", pointer)
-	_plate_material.set_shader_parameter("plate_colour", FRIEND_PLATE if friend else colour)
-	_plate_material.set_shader_parameter("border_colour", colour if friend else colour.darkened(0.72))
+	if _drawn != null:
+		_drawn.call(&"update", self, fraction, bar, named, player_name, friend, delta, tone, tag_scale, opacity)  # perf-lint: allow dynamic_call one native call draws the whole tag
 
 
 ## Fades the bar and the name to [param opacity] (0 to 1) as [method update] would, and changes nothing else.
@@ -419,27 +336,12 @@ func sync_screen_max() -> void:
 ## The box the tag covers on screen, in half screen heights from the middle, y up. [param local] is the tag's place in the camera's space
 ## (in front of it, so z is negative) and [param focal] the camera projection's y scale. The same sums as the shader's.
 func screen_box(local: Vector3, focal: float) -> Rect2:
-	var depth := maxf(-local.z, 0.01)
-	var unit := scale.y * focal / depth
-	if screen_max > 0.0:
-		unit = minf(unit, screen_max * 2.0 / PLATE_HEIGHT)
-	var wide := _bar_size.x if _bar.visible else 0.0
-	var low := -_bar_size.y * 0.5
-	var high := _bar_size.y * 0.5
-	if _plate.visible:
-		wide = maxf(wide, _plate.scale.x)
-		high = _plate.position.y + _plate.scale.y * 0.5
-		if not _bar.visible:
-			low = _plate.position.y - _plate.scale.y * 0.5
-	return Rect2(local.x * focal / depth - wide * 0.5 * unit, local.y * focal / depth + low * unit, wide * unit, (high - low) * unit)
+	return _measured.call(&"box_of", self, local, focal, screen_max) if _measured != null else Rect2()  # perf-lint: allow dynamic_call one native call measures the whole tag
 
 
 ## Turns the whole tag to [param camera], so the fill stays on its background. Straight above or below, UP is colinear and the engine warns every frame: FORWARD stands in.
 func face(camera: Camera3D) -> void:
 	if camera == null or not is_inside_tree():
 		return
-	var to_eye := camera.global_position - global_position
-	if to_eye.is_zero_approx():
-		return
-	var up := Vector3.UP if Vector2(to_eye.x, to_eye.z).length_squared() > 1e-4 else Vector3.FORWARD
-	look_at(camera.global_position, up, true)
+	if _drawn != null:
+		_drawn.call(&"face", self, camera.global_position)  # perf-lint: allow dynamic_call one native call turns the tag

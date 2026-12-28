@@ -4,7 +4,7 @@ extends Node
 ##
 ## godot --headless --path . res://examples/health_tag_selftest.tscn
 
-const CHECKS := 49
+const CHECKS := 50
 
 var _passed := 0
 var _failed := 0
@@ -142,43 +142,52 @@ func _check_declutter(cam: Camera3D) -> void:
 	_check(not mate.cluttered, "off shows every tag")
 	for tag: GSHealthTag in tags:
 		tag.queue_free()
-	_check_native_sweep(cam)
+	_check_own_box(cam)
+	_check_batch(cam)
 
 
-## The native sweep and the script's hide the same tags, crowd after crowd: each has its own tags, so each keeps its own memory.
-func _check_native_sweep(cam: Camera3D) -> void:
-	if not ClassDB.class_exists(GSTagDeclutter.SWEEP_CLASS):
-		print("  no native sweep here: the script swept both crowds")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6
-	var sides: Array[Array] = [[], []]
-	for i in 40:
-		for side: Array in sides:
-			side.append(_named("Player %d" % (i * i), i % 3 == 0, Vector3.ZERO))
-	var sweeps: Array[GSTagDeclutter] = [GSTagDeclutter.new(), GSTagDeclutter.new()]
-	var differ := 0
-	var hidden := 0
-	for round_i in 60:
-		cam.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-PI, PI), 0.0)
-		sweeps[0].enabled = round_i % 10 != 9
-		sweeps[1].enabled = sweeps[0].enabled
-		for i in 40:
-			var at := Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-20.0, 20.0))
-			sides[0][i].position = at
-			sides[1][i].position = at
-		for s in 2:
-			GSTagDeclutter.native = s == 0
-			var crowd: Array[GSHealthTag] = []
-			crowd.assign(sides[s])
-			_sweep(sweeps[s], crowd, cam)
-		for i in 40:
-			differ += int(sides[0][i].cluttered != sides[1][i].cluttered or sides[0][i]._screen_max != sides[1][i]._screen_max)
-			hidden += int(sides[0][i].cluttered)
-	GSTagDeclutter.native = true
-	_check(differ == 0 and hidden > 100, "the native sweep hides the tags the script hides (%d differ, %d hidden)" % [differ, hidden])
-	for side: Array in sides:
-		for tag: GSHealthTag in side:
-			tag.queue_free()
+## A tag that measures itself its own way.
+class WideTag:
+	extends GSHealthTag
+
+	func screen_box(_local: Vector3, _focal: float) -> Rect2:
+		return Rect2(-10.0, -10.0, 20.0, 20.0)
+
+
+func _check_own_box(cam: Camera3D) -> void:
+	cam.position = Vector3.ZERO
+	cam.rotation = Vector3.ZERO
+	var wide := WideTag.new()
+	add_child(wide)
+	wide.position = Vector3(0.0, 0.0, -3.0)
+	wide.update(1.0, false, true, "Wide", false, 0.016)
+	var far := _named("Far", false, Vector3(4.0, 0.0, -9.0))
+	_sweep(GSTagDeclutter.new(), [wide, far], cam)
+	_check(not wide.cluttered and far.cluttered, "a tag's own screen_box counts in the sweep")
+	wide.queue_free()
+	far.queue_free()
+
+
+func _check_batch(cam: Camera3D) -> void:
+	cam.position = Vector3.ZERO
+	cam.rotation = Vector3.ZERO
+	var batch := GSHealthTagBatch.new()
+	var tags: Array[GSHealthTag] = []
+	for i in 3:
+		var tag := GSHealthTag.new()
+		add_child(tag)
+		tags.append(tag)
+		batch.add(tag, Vector3(i, 0.0, -5.0), 0.25 * (i + 1), "Bot %d" % i, i == 0)
+	batch.flush(cam, 10.0)
+	var right := 0
+	for i in 3:
+		var tag := tags[i]
+		var turned := tag.global_basis.z.dot((cam.global_position - tag.global_position).normalized()) > 0.99
+		right += int(turned and tag.visible and tag.position.is_equal_approx(Vector3(i, 0.0, -5.0)) and tag._label.text == "Bot %d" % i
+			and tag.is_friend() == (i == 0) and is_equal_approx(tag.shown_fraction, 0.25 * (i + 1)))
+	_check(right == 3, "a batch places, turns and draws every tag (%d of 3)" % right)
+	for tag: GSHealthTag in tags:
+		tag.queue_free()
 
 
 func _run() -> void:
@@ -194,7 +203,10 @@ func _run() -> void:
 	_check(tag.trail_fraction >= tag.shown_fraction, "the trail never trails below the fill")
 	tag.update(0.2, true, false, "Ann", true, 0.016, Color(0.2, 0.4, 1.0, 1.0), 0.7)
 	_check(is_equal_approx(tag.scale.x, 0.7), "tag_scale sizes the tag")
-	_check(GSHealthTag.fill_for(1.0) == GSHealthTag.FILL_FULL and GSHealthTag.fill_for(0.0) == GSHealthTag.FILL_LOW, "fill runs green to red")
+	tag.update(1.0, true, false, "", true, 10.0)
+	var full: Color = tag._material.get_shader_parameter("fill_colour")
+	tag.update(0.0, true, false, "", true, 10.0)
+	_check(full.is_equal_approx(GSHealthTag.FILL_FULL) and GSHealthTag.FILL_LOW.is_equal_approx(tag._material.get_shader_parameter("fill_colour")), "fill runs green to red")
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.position = Vector3(0.0, 0.0, 5.0)
