@@ -76,5 +76,6 @@ extends RefCounted
 # 43: GSWinnerReveal: names and scores draw over the figures; a figure never reaches the score line.
 # 44: GSHealthTag stays behind what is held in front of the eye and stops growing at screen_max of the screen; GSTagDeclutter, GSTagName;
 #    label_fade_transparency is gone (a fade never builds glyphs again).
-const LEVEL := 44
+# 45: GSHudPiece `strip` colour (a tab on big plates, clear by default); GSLoadoutBar ROW slot plates follow the theme's `plate`.
+const LEVEL := 45
 const OLDEST := 1

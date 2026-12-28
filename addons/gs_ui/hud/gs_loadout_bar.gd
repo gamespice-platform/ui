@@ -203,8 +203,8 @@ func _draw_slot(slot: Dictionary, rect: Rect2, lift: float) -> void:
 	lift = lift if _accented(slot) else 0.0
 	rect.position.y -= 5.0 * lift
 	# A lighter glass than the other plates: the weapon renders are dark metal and must read against it.
-	var plate := Color(0.2, 0.24, 0.3, 0.74)
-	plate = plate.lerp(Color(0.26, 0.31, 0.39, 0.9), lift * 0.7)
+	var plate := colour(&"plate").lightened(0.1)
+	plate = plate.lerp(Color(plate.lerp(accent, 0.22), 0.94), lift * 0.7)
 	var edge := colour(&"plate_edge").lerp(accent, lift)
 	ink_plate(rect, Color(plate, plate.a * (0.6 + 0.4 * alpha)), 9, Color(edge, edge.a), 2 if lift > 0.5 else 1)
 

@@ -64,6 +64,8 @@ const DEFAULTS := {
 	&"track": Color(0.0, 0.0, 0.0, 0.45),
 	&"shade": Color(0.0, 0.0, 0.05, 0.45),
 	&"field": Color(0.0, 0.0, 0.0, 0.28),
+	# A short tab of this colour at the top left of every big plate; clear (the default) draws none.
+	&"strip": Color(0.0, 0.0, 0.0, 0.0),
 }
 
 ## The theme constants a piece reads (ints, as a [Theme] holds them), and what each is
@@ -82,7 +84,7 @@ const DEFAULT_CONSTANTS := {
 ## [method theme_from] reads them.
 const COLOUR_KEYS: Array[StringName] = [
 	&"plate", &"plate_edge", &"text", &"dim", &"low", &"good", &"highlight", &"ink",
-	&"keycap", &"keycap_text", &"keycap_edge", &"accent", &"faint", &"track", &"shade", &"field",
+	&"keycap", &"keycap_text", &"keycap_edge", &"accent", &"faint", &"track", &"shade", &"field", &"strip",
 ]
 
 ## What a piece does while a cover meets its footprint.
@@ -380,6 +382,10 @@ func ink_plate(rect: Rect2, fill: Color = Color(0, 0, 0, -1), radius: int = 7, e
 			box.border_color = line
 		box.set_border_width_all(width)
 	draw_style_box(box, rect)
+	if radius >= 6 and rect.size.y >= 40.0 and bg.a > 0.3:
+		var strip := colour(&"strip")
+		if strip.a > 0.0:
+			draw_rect(Rect2(rect.position + Vector2(radius, 0.0), Vector2(minf(36.0, rect.size.x - 2.0 * radius), 2.0)), strip)
 
 
 ## A key drawn as a key: a cap in the theme's `keycap` with the key's name, its left edge at [param at].x and
