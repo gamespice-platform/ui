@@ -286,9 +286,8 @@ func update(fraction: float, bar: bool, named: bool, player_name: String, friend
 
 ## Fades the bar and the name to [param opacity] (0 to 1) as [method update] would, and changes nothing else.
 func fade(opacity: float) -> void:
-	_material.set_shader_parameter("opacity", opacity)
-	_plate_material.set_shader_parameter("opacity", opacity)
-	_label.set_param(&"opacity", opacity)
+	if _drawn != null:
+		_drawn.call(&"fade", self, opacity)  # perf-lint: allow dynamic_call one native call fades the whole tag
 
 
 ## Fades the tag out of the way ([param hide]) or back, on top of the opacity [method update] and [method fade] give it. [GSTagDeclutter] calls it.
