@@ -4,6 +4,18 @@ Screens, HUD and menus for a Godot 4 game, with no art assets. A screen stack th
 
 A GameSpice addon, MIT licensed, built with Claude Code. Run `examples/ui_selftest.tscn` and `examples/form_selftest.tscn` headless to test it. Every game in [Zee's Games](https://zeesgames.com) draws its menus and HUD with it on live servers. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/ui/issues).
 
+## Screenshots
+
+Rendered from the addon's own screenshot scene (`tools/screenshot.sh`).
+
+| HUD pieces | HUD pieces, light theme |
+| --- | --- |
+| ![HUD pieces](docs/img/hud-pieces.webp) | ![HUD pieces in the light theme](docs/img/hud-pieces-light.webp) |
+
+| Ballot panel | Table view as a scoreboard | Chat window with the emoji picker |
+| --- | --- | --- |
+| ![Map vote ballot](docs/img/ballot.webp) | ![Scoreboard table](docs/img/scoreboard.webp) | ![Chat window](docs/img/chat.webp) |
+
 ## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
