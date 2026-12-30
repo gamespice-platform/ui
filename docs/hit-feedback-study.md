@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Progress, HUD, hit feedback, kill feed: duplication study (2026-11-07)
 
 Item `dedupe-progress-hud-fx`. Counted on dev02 `~/godot` (main of each game; arena `wt-*` copies ignored).

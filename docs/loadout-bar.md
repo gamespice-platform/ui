@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # GSLoadoutBar: slots and layouts
 
 **Slot API** (`set_slots`; the inventory and healing work plugs in through it). Each slot is a Dictionary:

@@ -10,11 +10,11 @@ Rendered from the addon's own screenshot scene (`tools/screenshot.sh`).
 
 | HUD pieces | HUD pieces, light theme |
 | --- | --- |
-| ![HUD pieces](docs/img/hud-pieces.webp) | ![HUD pieces in the light theme](docs/img/hud-pieces-light.webp) |
+| ![HUD pieces](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/img/hud-pieces.webp) | ![HUD pieces in the light theme](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/img/hud-pieces-light.webp) |
 
 | Ballot panel | Table view as a scoreboard | Chat window with the emoji picker |
 | --- | --- | --- |
-| ![Map vote ballot](docs/img/ballot.webp) | ![Scoreboard table](docs/img/scoreboard.webp) | ![Chat window](docs/img/chat.webp) |
+| ![Map vote ballot](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/img/ballot.webp) | ![Scoreboard table](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/img/scoreboard.webp) | ![Chat window](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/img/chat.webp) |
 
 ## Install / Getting started
 
@@ -185,6 +185,8 @@ The itch.io page says CC0, and the author confirms in its comment thread that th
 - [`docs/form.md`](docs/form.md): the form kit.
 - [`docs/loadout-bar.md`](docs/loadout-bar.md): slots and layouts.
 - [`docs/testing.md`](docs/testing.md): testing an addon that draws.
+- [`docs/history.md`](docs/history.md): The bugs, and how each looked.
+- [`docs/hit-feedback-study.md`](docs/hit-feedback-study.md): Item dedupe-progress-hud-fx.
 
 ## Status
 

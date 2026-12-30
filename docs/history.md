@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # History
 
 Bugs worth recognising if they come back. Almost all were invisible to every assertion and found by a picture or by a game. The rule each left is in [screens.md](screens.md), [hud.md](hud.md) or [testing.md](testing.md).

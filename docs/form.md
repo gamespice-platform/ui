@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The form kit
 
 `GSUiForm` builds a settings form from a profile schema (`GSProfileSet.field` dictionaries: name, type, default, `min`, `max`, `enum`, plus the form's own `group`, `unit`, `description`, `label`, `step`, `slider`, `secret`, `items`, `validator`) and the current values. It is the owner of the look for admin and settings forms; `GSSettingsPanel` is ported (below); GameSpice Menu's Escape-menu rows are not.
