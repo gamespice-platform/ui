@@ -394,61 +394,6 @@ func _index_of(id: StringName) -> int:
 
 # --- Input -----------------------------------------------------------------
 
-## Opening. Runs only when nothing else wanted the key.
-func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
-		return
-
-	if _open:
-		# A fallback, for a box that is open with the focus somewhere else — a player who
-		# clicked the world behind it. Escape must always close this.
-		if event.is_action_pressed(&"ui_cancel"):
-			close()
-			get_viewport().set_input_as_handled()
-		return
-
-	if not enabled:
-		return
-
-	if _pressed(event, open_action):
-		get_viewport().set_input_as_handled()
-		open(GSChatParts.first_channel(channels))
-		return
-
-	if _pressed(event, team_action):
-		get_viewport().set_input_as_handled()
-		open(GSChatParts.team_channel(channels, _channel))
-
-
-## The wheel scrolls the open history. In [method Node._input] rather than unhandled,
-## because a game binds the wheel too (a weapon switch) and would otherwise act on the
-## same notch the history did.
-func _input(event: InputEvent) -> void:
-	if not _open or not (event is InputEventMouseButton):
-		return
-
-	var button := event as InputEventMouseButton
-
-	if not button.pressed:
-		return
-
-	if button.button_index == MOUSE_BUTTON_LEFT:
-		var url := GSChatParts.link_at(self, _history_view)
-		if url != "":
-			link_clicked.emit(url)
-		return
-
-	var notch := maxi(1, history_page / 3)
-
-	match button.button_index:
-		MOUSE_BUTTON_WHEEL_UP:
-			scroll_history(notch)
-			get_viewport().set_input_as_handled()
-		MOUSE_BUTTON_WHEEL_DOWN:
-			scroll_history(-notch)
-			get_viewport().set_input_as_handled()
-
-
 ## True only for an action that exists. [method InputEvent.is_action_pressed] on an action
 ## the project does not have is an error per event, not a false — and a game that leaves
 ## [member register_actions] off has exactly that until it declares its own.
@@ -733,15 +678,6 @@ func filter() -> StringName:
 func set_policy(emoji: bool, links: bool) -> void:
 	super.set_policy(emoji, links)
 	if _assist != null:
-		_apply_open_state()
-
-
-func _process(_delta: float) -> void:
-	if _open or not hover_history or history_limit <= 0 or _feed == null:
-		return
-	var over := Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and _feed.get_global_rect().grow(4.0).has_point(get_global_mouse_position())
-	if over != _hover:
-		_hover = over
 		_apply_open_state()
 
 

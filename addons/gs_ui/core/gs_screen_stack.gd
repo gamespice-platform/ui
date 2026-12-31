@@ -1,6 +1,6 @@
 @tool
 class_name GSScreenStack
-extends Control
+extends GSSimHudNode
 
 ## The screen stack: what is open, in what order, and who gets input.
 ##
@@ -453,17 +453,6 @@ func _apply_mouse() -> void:
 		Input.mouse_mode = mode as Input.MouseMode
 
 
-## On the web the stack's capture happens here, inside the click a browser needs for pointer lock.
-func _input(event: InputEvent) -> void:
-	if not manage_mouse or not GSPlatform.is_web() or Engine.is_editor_hint():
-		return
-	var click := event as InputEventMouseButton
-	if click == null or not click.pressed:
-		return
-	if wanted_mouse_mode() == Input.MOUSE_MODE_CAPTURED and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
 ## The mouse mode the stack wants now, or -1 to leave it alone. A headless display keeps no captured mode, so a suite reads this rather than [member Input.mouse_mode].
 func wanted_mouse_mode() -> int:
 	var wanted := idle_mouse_mode
@@ -514,29 +503,6 @@ func _apply_pause() -> void:
 
 
 # --- Input -----------------------------------------------------------------
-
-func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint() or not config.back_pops_screen:
-		return
-
-	if not event.is_action_pressed(&"ui_cancel"):
-		return
-
-	if _stack.is_empty():
-		return
-
-	var current := top()
-
-	if current == null or not current.can_pop():
-		# Still consumed. A screen that refuses to close must not let the key fall
-		# through to gameplay, or the escape key both fails to close the menu and
-		# opens the one below it.
-		get_viewport().set_input_as_handled()
-		return
-
-	pop()
-	get_viewport().set_input_as_handled()
-
 
 func _on_close_requested(id: StringName) -> void:
 	pop(id)

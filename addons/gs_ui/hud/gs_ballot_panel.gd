@@ -1,5 +1,5 @@
 class_name GSBallotPanel
-extends Control
+extends GSSimHudNode
 
 ## A ballot on the HUD: numbered options a player picks with a number key or a click, a
 ## countdown, and every voter's avatar sitting beside what they chose.
@@ -345,65 +345,6 @@ func row_rect(index: int) -> Rect2:
 
 # --- Input --------------------------------------------------------------------
 
-func _input(event: InputEvent) -> void:
-	if not _open or not visible:
-		return
-
-	# Somebody typing — in the chat box, the console — is typing, and "gg 1" is not a vote.
-	# Keys reach _input before the focused control, which is GSChatWindow's own finding.
-	var focus := get_viewport().gui_get_focus_owner()
-
-	if event is InputEventKey and (focus is LineEdit or focus is TextEdit):
-		return
-
-	if event is InputEventKey and event.pressed and not event.echo:
-		var key := (event as InputEventKey).keycode
-
-		if key == pointer_key and allows_pointer():
-			_set_pointer(not _pointer)
-			get_viewport().set_input_as_handled()
-			return
-
-		if take_numbers and allows_numbers():
-			var index := _number_of(key)
-
-			if index >= 0 and index < _options.size():
-				choose(index)
-				get_viewport().set_input_as_handled()
-				return
-
-	if not _pointer:
-		return
-
-	if event is InputEventMouseMotion:
-		var hovered := _row_at(get_local_mouse_position())
-
-		if hovered != _hover:
-			_hover = hovered
-			queue_redraw()
-
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var at := _row_at(get_local_mouse_position())
-
-		if at >= 0:
-			choose(at)
-
-		# A click beside the rows is still the player using the free mouse, and unhandled it would reach a host that recaptures on click.
-		get_viewport().set_input_as_handled()
-
-
-static func _number_of(key: Key) -> int:
-	if key >= KEY_1 and key <= KEY_9:
-		return key - KEY_1
-	if key == KEY_0:
-		return 9
-	if key >= KEY_KP_1 and key <= KEY_KP_9:
-		return key - KEY_KP_1
-	if key == KEY_KP_0:
-		return 9
-	return -1
-
-
 func _row_at(point: Vector2) -> int:
 	for i in _row_rects.size():
 		if _row_rects[i].has_point(point):
@@ -485,45 +426,6 @@ func _target_of(voter: String) -> Vector2:
 	var right := rect.end.x - 34.0 - avatar_size * 0.5
 
 	return Vector2(right - step * slot, rect.position.y + rect.size.y * 0.5)
-
-
-func _process(delta: float) -> void:
-	if not visible:
-		return
-
-	if not _open and _result_until_ms > 0 and Time.get_ticks_msec() >= _result_until_ms:
-		dismiss()
-		return
-
-	var moved := false
-
-	for voter: Variant in _voters:
-		var target := _target_of(str(voter))
-
-		if not _positions.has(voter):
-			# Arrives from the heading, where the title is: a new vote drops in.
-			_positions[voter] = Vector2(target.x, _header_height() * 0.5)
-
-		var at: Vector2 = _positions[voter]
-
-		if at.distance_to(target) > 0.25:
-			_positions[voter] = at.lerp(target, 1.0 - exp(-avatar_speed * delta))
-			moved = true
-
-		if not _textures.has(voter) and avatar_fn.is_valid():
-			var found: Variant = _people.get(voter, {})
-			var person: Dictionary = found if found is Dictionary else {}
-			var url := str(person.get("avatar", ""))
-
-			if url != "":
-				var tex: Variant = avatar_fn.call(str(voter), url)
-
-				if tex is Texture2D:
-					_textures[voter] = tex
-					moved = true
-
-	if moved or _open:
-		queue_redraw()
 
 
 # --- Drawing ----------------------------------------------------------------

@@ -109,23 +109,6 @@ func _hit(local: Vector2) -> StringName:
 	return best
 
 
-func _input(event: InputEvent) -> void:
-	if not visible or not event is InputEventScreenTouch:
-		return
-	var touch := event as InputEventScreenTouch
-	if touch.pressed:
-		var id := _hit(_to_local(touch.position))
-		if id == &"" or is_held(id):
-			return
-		_fingers[touch.index] = id
-		queue_redraw()
-		button_down.emit(id)
-		get_viewport().set_input_as_handled()
-	elif _fingers.has(touch.index):
-		_release(touch.index)
-		get_viewport().set_input_as_handled()
-
-
 func _release(finger: int) -> void:
 	var id: StringName = _fingers[finger]
 	_fingers.erase(finger)

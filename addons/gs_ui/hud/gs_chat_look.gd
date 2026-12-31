@@ -1,5 +1,5 @@
 class_name GSChatLook
-extends Control
+extends GSSimHudNode
 
 ## The modern-chat settings and server policy of [GSChatWindow], kept apart so the window stays behaviour. Every colour is a
 ## [GSHudPiece] theme token (the console look by default), so a game restyles the chat with a [GSUiTheme] and nothing here.
