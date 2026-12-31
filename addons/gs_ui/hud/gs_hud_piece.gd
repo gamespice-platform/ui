@@ -1,6 +1,6 @@
 @tool
 class_name GSHudPiece
-extends Control
+extends GSSimHudPiece
 
 ## The base of the glance HUD's pieces ([GSVitals], [GSAmmoCounter], [GSScoreStrip],
 ## [GSHitMarker], [GSDamageNumbers], [GSKeyPrompt], [GSKeyHints]): how they are drawn,
@@ -123,38 +123,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _process(_delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-	refresh_cover()
-
-
 ## Where this piece draws, in its own space. Empty when it draws nothing. A host collects
 ## every piece's to check that no two meet (game-fatal-contact's layout check does this at five
 ## frame sizes), and the cover test reads it.
 func footprint() -> Rect2:
 	return Rect2()
-
-
-## Re-reads the cover group and applies [member cover_mode]. Called every frame; public so
-## a suite can call it without waiting for one. Each cover is tested on its own: merged, two
-## ballots in opposite corners would cover everything between them.
-func refresh_cover() -> void:
-	covered = false
-	# No member of the group at all (the common frame): no footprint, no group walk.
-	if cover_mode != CoverMode.IGNORE and is_inside_tree() and get_tree().has_group(COVER_GROUP):
-		# The covers first: a ballot panel waits hidden in the group all match, and then no footprint is worked out.
-		var covers := cover_rects(self)
-		if not covers.is_empty():
-			var mine := footprint()
-			if mine.has_area():
-				for rect in covers:
-					if rect.intersects(mine):
-						covered = true
-						break
-	var alpha := 1.0 if not covered else (cover_alpha if cover_mode == CoverMode.DIM else 0.0)
-	if self_modulate.a != alpha:
-		self_modulate.a = alpha
 
 
 ## Every visible member of [constant COVER_GROUP], each in [param control]'s own space
