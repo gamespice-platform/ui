@@ -1,5 +1,5 @@
 class_name GSWeaponIconStyle
-extends RefCounted
+extends GSSimWeaponIconStyle
 
 ## A game's weapon pictures: the stock sprite sheet, the game's id-to-tag table, the player's overrides and the `cl_weapon_icons` cvars.
 ## Set `tags` (or subclass), `bind_console(console_local_source)`, then `texture(weapon_id)`; null means draw the name or model.
@@ -15,30 +15,9 @@ var sprites := false
 ## Where the player's overrides live (`{"id": path}` or per-profile nested documents).
 var overrides_path := "user://weapon_icons.json"
 
+var _stock_script := GSWeaponIcons
 var _set: GSIconSet = null
 var _menu: Dictionary = {}
-
-
-## The shared set: stock sheet, [member tags] as aliases, and the player's overrides.
-func icon_set() -> GSIconSet:
-	if _set == null:
-		_set = GSWeaponIcons.stock()
-		for id in tags:
-			_set.alias(id, tags[id])
-		if FileAccess.file_exists(overrides_path):
-			var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(overrides_path))
-			if doc is Dictionary:
-				_set.load_overrides(doc)
-	_set.flat = style == &"flat"
-	_set.flat_colour = Color.WHITE
-	return _set
-
-
-## The sprite for [param id], or null. Always null under `silhouette`.
-func texture(id: StringName) -> Texture2D:
-	if style == &"silhouette" or id == &"":
-		return null
-	return icon_set().texture_for(id)
 
 
 func set_style(value: StringName) -> bool:
