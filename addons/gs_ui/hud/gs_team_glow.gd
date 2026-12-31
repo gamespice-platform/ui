@@ -66,6 +66,8 @@ void fragment() {
 ## The overlay for [param colour]: one per colour and depth rule, kept on the root window (a static var would still hold
 ## them at exit and the suites' leak check would count them).
 static func material(colour: Color, through_walls: bool) -> ShaderMaterial:
+	if ClassDB.class_exists(&"GSSimFcGlow"):
+		return GSSimFcGlow.glow_material(colour, through_walls)
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
 	if not root.has_meta(_CACHE):
 		root.set_meta(_CACHE, {})
@@ -103,6 +105,9 @@ static func _shell(shader: Shader, colour: Color, width_px: float, width_max: fl
 ## meshes then also ignore occlusion culling). Subtrees in [param skip] (a held weapon), shadow-only meshes and meshes that
 ## already wear another overlay are left alone. Call again after the figure is rebuilt.
 static func apply(root: Node, colour: Color, through_walls: bool, skip: Array[Node] = []) -> void:
+	if ClassDB.class_exists(&"GSSimFcGlow"):
+		GSSimFcGlow.apply_overlay(root, colour, through_walls, skip)
+		return
 	if root == null:
 		return
 	var overlay := material(colour, through_walls)
@@ -117,6 +122,9 @@ static func apply(root: Node, colour: Color, through_walls: bool, skip: Array[No
 
 ## Takes the outline off every mesh at and under [param root].
 static func clear(root: Node) -> void:
+	if ClassDB.class_exists(&"GSSimFcGlow"):
+		GSSimFcGlow.clear_overlay(root)
+		return
 	if root == null:
 		return
 	for mesh in _meshes(root, []):
