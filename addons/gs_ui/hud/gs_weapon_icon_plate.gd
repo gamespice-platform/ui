@@ -57,20 +57,6 @@ func _apply_filter() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-func _draw() -> void:
-	if texture == null:
-		return
-	_apply_filter()
-	var box := footprint()
-	if show_plate:
-		ink_plate(box, Color(0, 0, 0, -1), plate_corner(9))
-	var at := box.position + Vector2(padding, padding)
-	var s := icon_size()
-	if shadow:
-		draw_texture_rect(texture, Rect2(at + Vector2(1.5, 1.5), s), false, Color(0, 0, 0, 0.55))
-	draw_texture_rect(texture, Rect2(at, s), false, Color.WHITE)
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"weapon": weapon_id, "icon_size": icon_size()})

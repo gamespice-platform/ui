@@ -65,24 +65,6 @@ func footprint() -> Rect2:
 	return _plate() if weapon_name != "" or magazine >= 0 else Rect2()
 
 
-func _draw() -> void:
-	if weapon_name == "" and magazine < 0:
-		return
-	var right := size.x
-	ink_plate(_plate(), Color(0, 0, 0, -1), plate_corner(9))
-	ink_text(Vector2(0.0, 18.0), weapon_name.to_upper(), 15, Color(colour(&"text"), 0.95), HORIZONTAL_ALIGNMENT_RIGHT, right, 4)
-	if magazine < 0:
-		return
-	var mag := str(magazine)
-	var rest := _rest()
-	var rest_w := text_width(rest, 22) if rest != "" else 0.0
-	if rest != "":
-		ink_text(Vector2(right - rest_w, 56.0), rest, 22, colour(&"dim"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 5)
-	var mag_w := text_width(mag, 36)
-	var gap := 10.0 if rest != "" else 0.0
-	ink_text(Vector2(right - rest_w - gap - mag_w, 56.0), mag, 36, colour(&"low") if low else colour(&"text"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 6)
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"weapon": weapon_name, "count": count_text(), "low": low})

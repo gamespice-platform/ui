@@ -52,22 +52,6 @@ func footprint() -> Rect2:
 	return Rect2(size * 0.5 - Vector2(reach, reach), Vector2(reach, reach) * 2.0)
 
 
-func _draw() -> void:
-	var a := alpha()
-	if a <= 0.0:
-		return
-	var c := size * 0.5
-	var pop := 1.0 + 0.5 * maxf(0.0, 1.0 - age / 0.08)
-	var gap := (9.0 if kill else 7.0) * pop
-	var reach := gap + (16.0 if kill else 10.0) * pop
-	var thick := 4.0 if kill else 2.5
-	var tint := colour(&"low") if kill else (themed(self, headshot_colour, &"highlight") if headshot else themed(self, hit_colour, &"text"))
-	for d in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-		var v: Vector2 = (d as Vector2).normalized()
-		draw_line(c + v * (gap - 1.0), c + v * (reach + 1.0), Color(colour(&"ink"), 0.55 * a), thick + 2.5, true)
-		draw_line(c + v * gap, c + v * reach, Color(tint, a), thick, true)
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"alpha": alpha(), "kill": kill, "headshot": headshot})

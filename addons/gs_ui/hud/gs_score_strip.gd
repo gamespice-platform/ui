@@ -96,22 +96,6 @@ func footprint() -> Rect2:
 	return Rect2(size.x * 0.5 - w * 0.5, top, w, H + 28.0 - top)
 
 
-func _draw() -> void:
-	var mid := size.x * 0.5
-	var clock_rect := Rect2(mid - CLOCK_W * 0.5, 0.0, CLOCK_W, H)
-	if sides:
-		_side(Rect2(clock_rect.position.x - GAP - PLATE_W, 0.0, PLATE_W, H), left_colour, left_tag, left_score)
-		_side(Rect2(clock_rect.end.x + GAP, 0.0, PLATE_W, H), right_colour, right_tag, right_score)
-	if clock != "" or sides:
-		var plate := colour(&"plate")
-		ink_plate(clock_rect, Color(plate, minf(plate.a + 0.2, 1.0)), 8, colour(&"plate_edge"), 1)
-		ink_text(Vector2(clock_rect.position.x, clock_rect.end.y - 12.0), clock, 26,
-			colour(&"low") if clock_low else colour(&"text"), HORIZONTAL_ALIGNMENT_CENTER, CLOCK_W, 5)
-	var under := under_text()
-	if under != "":
-		ink_text(Vector2(0.0, H + 22.0), under, 15, Color(colour(&"text"), 0.92), HORIZONTAL_ALIGNMENT_CENTER, size.x, 5)
-
-
 func _side(rect: Rect2, fill: Color, tag: String, score: int) -> void:
 	# How much of the side's colour fills the plate is the theme's (`team_fill`): the dark HUD
 	# tints its own dark plate and draws the colour as the edge and a bar along the top, so

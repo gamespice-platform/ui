@@ -91,22 +91,6 @@ func footprint() -> Rect2:
 	return out
 
 
-func _draw() -> void:
-	for e in entries:
-		var base := _where(e)
-		if is_nan(base.x):
-			continue
-		var t := float(e["age"]) / life_sec
-		var head := bool(e["headshot"])
-		var at := base + Vector2(float(e["drift"]), -rise_px * (1.0 - pow(1.0 - t, 2.0)))
-		var pop := 1.0 + 0.6 * maxf(0.0, 1.0 - float(e["age"]) / 0.1)
-		var size_now := int(round(float(headshot_size if head else font_size) * pop))
-		var tint := colour(&"highlight") if head else colour(&"text")
-		tint.a = clampf((1.0 - t) / 0.4, 0.0, 1.0)
-		ink_text(at + Vector2(-60.0, 0.0), str(int(roundf(float(e["amount"])))), size_now, tint,
-			HORIZONTAL_ALIGNMENT_CENTER, 120.0, 7, true)
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"numbers": texts()})

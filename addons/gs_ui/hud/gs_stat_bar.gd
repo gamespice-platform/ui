@@ -84,45 +84,6 @@ func fraction() -> float:
 	return clampf(_target / _max, 0.0, 1.0)
 
 
-func _draw() -> void:
-	var box := Rect2(Vector2.ZERO, size)
-	var filled := clampf(_shown / _max, 0.0, 1.0)
-	var colour := GSHudPiece.themed(self, low_colour, &"low") if fraction() <= low_fraction else GSHudPiece.themed(self, fill_colour, &"accent")
-
-	if show_bar:
-		var bar := Rect2(
-			Vector2(0.0, size.y - bar_height), Vector2(size.x, bar_height)
-		)
-		draw_rect(bar, GSHudPiece.themed(self, track_colour, &"track"))
-		draw_rect(
-			Rect2(bar.position, Vector2(bar.size.x * filled, bar.size.y)), colour
-		)
-
-	if not show_text:
-		return
-
-	var font := get_theme_default_font()
-
-	if font == null:
-		return
-
-	var font_size := get_theme_default_font_size()
-	var text := (format % _target) + suffix
-	var text_size := font.get_string_size(
-		text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size
-	)
-
-	draw_string(
-		font,
-		Vector2(0.0, text_size.y),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		box.size.x,
-		font_size,
-		GSHudPiece.themed(self, text_colour, &"text")
-	)
-
-
 func describe() -> Dictionary:
 	var out := super.describe()
 	out["max"] = _max
