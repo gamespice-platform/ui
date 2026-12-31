@@ -192,51 +192,6 @@ func _armour_h() -> float:
 	return slim_armour_height if slim else armour_height
 
 
-func _draw() -> void:
-	var low := is_low()
-	var text_c := colour(&"text")
-	var low_c := colour(&"low")
-	ink_plate(_plate(), Color(0, 0, 0, -1), plate_corner(12))
-	var width := bar_end - bar_start
-	var bh := _bar_h()
-	var top := 18.0 if slim else 14.0
-	var mid := top + bh * 0.5
-	if show_cross:
-		# A cross on a round badge, drawn: no art to go missing.
-		var c := Vector2(bar_start - 18.0, mid)
-		var mark := low_c if low else colour(&"good")
-		draw_circle(c, 11.0, Color(0, 0, 0, 0.45))
-		draw_rect(Rect2(c - Vector2(2.0, 6.0), Vector2(4.0, 12.0)), mark)
-		draw_rect(Rect2(c - Vector2(6.0, 2.0), Vector2(12.0, 4.0)), mark)
-	var track := Rect2(bar_start, top, width, bh)
-	_pill(track, Color(0.0, 0.0, 0.0, 0.55), Color(1, 1, 1, 0.14))
-	var fill := (width - 2.0) * _shown
-	var body := low_c if low else themed(self, fill_colour, &"accent")
-	_pill(Rect2(bar_start + 1.0, top + 1.0, fill, bh - 2.0), body)
-	if bonus > 0.0:
-		var extra := minf((width - 2.0) * clampf(bonus / max_health, 0.0, 1.0), width - 2.0 - fill)
-		if extra > 1.0:
-			_pill(Rect2(bar_start + 1.0 + fill, top + 1.0, extra, bh - 2.0), themed(self, bonus_colour, &"dim"))
-	if fill > 6.0 and not slim:
-		# A sheen along the upper half, so the bar reads as a bar and not as a stripe of paint.
-		_pill(Rect2(bar_start + 4.0, top + 3.0, maxf(fill - 6.0, 0.0), bh * 0.28), Color(1, 1, 1, 0.22))
-	for q in (0 if slim else 3):
-		var x := bar_start + width * 0.25 * (q + 1)
-		draw_line(Vector2(x, top + 3.0), Vector2(x, top + bh - 3.0), Color(0, 0, 0, 0.4), 1.0)
-	ink_text(Vector2(bar_end + 10.0, 40.0), number_text(), 30, low_c if low or status != "" else text_c)
-	var next_y := top + bh + 6.0
-	if armour > 0.0:
-		_pill(Rect2(bar_start, next_y, width, _armour_h()), Color(0.0, 0.0, 0.0, 0.45))
-		_pill(Rect2(bar_start + 1.0, next_y + 1.0, (width - 2.0) * _shown_armour, _armour_h() - 2.0), themed(self, armour_colour, &"highlight"))
-		# Toward the text's own lightness: a pale blue on a light theme's plate was not there at all.
-		var armour_c := themed(self, armour_colour, &"highlight")
-		var tone := armour_c.lightened(0.3) if text_c.get_luminance() >= 0.5 else armour_c.darkened(0.35)
-		ink_text(Vector2(bar_end + 10.0, 62.0), str(int(ceilf(armour))), 16, tone, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
-		next_y += _armour_h() + 8.0
-	if streak_full > 0:
-		_draw_streak(next_y + 2.0, width)
-
-
 func _draw_streak(y: float, width: float) -> void:
 	var gold := colour(&"highlight")
 	var live := streak > 0

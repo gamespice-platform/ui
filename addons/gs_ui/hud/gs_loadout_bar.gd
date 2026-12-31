@@ -119,23 +119,6 @@ func _row_width() -> float:
 	return float(n) * SLOT_W + float(n - 1) * GAP
 
 
-func _draw() -> void:
-	if layout_kind == Layout.STACK:
-		_draw_stack()
-		return
-	if layout_kind == Layout.BUTTONS:
-		_draw_buttons()
-		return
-	var width := _row_width()
-	var left := size.x - width
-	var slots_top := size.y - SLOT_H
-	if _weight_on:
-		_draw_weight(Rect2(left, 0.0, width, WEIGHT_H - 8.0))
-	for i in _slots.size():
-		var rect := Rect2(left + float(i) * (SLOT_W + GAP), slots_top, SLOT_W, SLOT_H)
-		_draw_slot(_slots[i], rect, _lift[i])
-
-
 func _draw_weight(area: Rect2) -> void:
 	var share := _carried / _limit
 	var tone := colour(&"low") if share > 1.0 else (colour(&"highlight") if share > 0.8 else colour(&"good"))

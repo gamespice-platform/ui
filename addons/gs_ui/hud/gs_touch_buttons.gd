@@ -116,20 +116,6 @@ func _release(finger: int) -> void:
 	button_up.emit(id)
 
 
-func _draw() -> void:
-	for b in _buttons:
-		var id: StringName = b["id"]
-		var c := _centre(b)
-		var r := float(b["radius"]) * button_scale
-		var held := is_held(id)
-		var plate := colour(&"plate")
-		var fill := Color(plate, minf(1.0, plate.a + 0.25)) if held else Color(plate, plate.a * 0.8)
-		draw_circle(c, r, fill)
-		draw_arc(c, r - 1.0, 0.0, TAU, 48, colour(&"text") if held else colour(&"plate_edge"), 3.0 if held else 2.0, true)
-		var fs := int(clampf(r * 0.38, 11.0, 24.0))
-		ink_text(Vector2(c.x - r, c.y + fs * 0.36), str(b["label"]), fs, colour(&"text"), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 4)
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"buttons": _buttons.size(), "held": ",".join(PackedStringArray(_fingers.values().map(func(v): return String(v))))})

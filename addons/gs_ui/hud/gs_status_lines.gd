@@ -70,24 +70,6 @@ func footprint() -> Rect2:
 	return Rect2(size.x - w if align_right else 0.0, 0.0, w, float(rows.size()) * row_height)
 
 
-func _draw() -> void:
-	if rows.is_empty():
-		return
-	var box := footprint()
-	if show_plate:
-		ink_plate(box, Color(0, 0, 0, -1), plate_corner(7))
-	var y := row_height * 0.5 + float(font_size) * 0.38
-	var pad := 8.0 if show_plate else 0.0
-	for r in rows:
-		var fill := colour(colour_key)
-		if r is Dictionary and (r as Dictionary).has("colour"):
-			fill = (r as Dictionary)["colour"]
-		var x := size.x - pad if align_right else pad
-		var align := HORIZONTAL_ALIGNMENT_RIGHT if align_right else HORIZONTAL_ALIGNMENT_LEFT
-		ink_text(Vector2(0.0 if align_right else x, y), _text_of(r), font_size, fill, align, x if align_right else -1.0, 5)
-		y += row_height
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"lines": texts()})

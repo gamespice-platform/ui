@@ -40,16 +40,6 @@ func footprint() -> Rect2:
 	return Rect2(size.x - w if align_right else 0.0, 0.0, w, float(rows.size()) * row_height)
 
 
-func _draw() -> void:
-	var y := row_height * 0.5
-	for r in rows:
-		var key := str(r[1])
-		var x := size.x - _row_width(r) if align_right else 0.0
-		var cap_w := ink_keycap(Vector2(x, y), key, font_size - 4)
-		ink_text(Vector2(x + cap_w + 8.0, y + float(font_size) * 0.38), str(r[0]), font_size, colour(&"text"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 5)
-		y += row_height
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"rows": rows.size()})

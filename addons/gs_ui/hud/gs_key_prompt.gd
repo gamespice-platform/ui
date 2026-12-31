@@ -48,18 +48,6 @@ func footprint() -> Rect2:
 	return Rect2(size.x * 0.5 - total * 0.5 - 12.0, 0.0, total + 24.0, float(font_size) + 17.0)
 
 
-func _draw() -> void:
-	if words == "":
-		return
-	var total := _total()
-	var h := float(font_size) + 17.0
-	var x := size.x * 0.5 - total * 0.5
-	ink_plate(Rect2(x - 12.0, 0.0, total + 24.0, h), Color(0, 0, 0, -1), plate_corner(8))
-	ink_text(Vector2(x, h * 0.5 + float(font_size) * 0.36), words, font_size, colour(&"text"), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
-	if key != "":
-		var _w := ink_keycap(Vector2(x + text_width(words, font_size) + 10.0, h * 0.5), key, font_size - 4)
-
-
 func describe() -> Dictionary:
 	var out := super()
 	out.merge({"text": text()})
