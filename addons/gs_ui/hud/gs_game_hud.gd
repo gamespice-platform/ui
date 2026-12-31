@@ -1,5 +1,5 @@
 class_name GSGameHud
-extends CanvasLayer
+extends GSSimGameHudNode
 
 ## The round HUD skeleton the Zee games each built by hand (API 29): a full-rect [member _root] under the CanvasLayer, an admin's [code]blind[/code],
 ## a spectator line, a timed shout, the Escape menu theme and small builders. A game extends it and overrides [method _hud_theme] and [method is_blind];
@@ -145,11 +145,6 @@ static func dot_crosshair(alive: Callable) -> GSCrosshair:
 
 
 ## The spectator line, or an empty string to take it away.
-func set_watching(text: String) -> void:
-	if watching_label != null and watching_label.text != text:
-		watching_label.text = text
-
-
 ## One line in the middle of the screen, for [param seconds].
 func shout(text: String, seconds: float = SHOUT_SEC) -> void:
 	if _shout == null:
