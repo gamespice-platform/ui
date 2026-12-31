@@ -43,20 +43,7 @@ func add_at(victim: int, amount: float, at: Vector2, headshot: bool = false) -> 
 
 
 func _add(victim: int, amount: float, point: Vector3, at: Vector2, headshot: bool) -> void:
-	for e in entries:
-		if int(e["victim"]) == victim and float(e["age"]) < merge_sec:
-			e["amount"] = float(e["amount"]) + amount
-			e["headshot"] = bool(e["headshot"]) or headshot
-			e["age"] = 0.0
-			queue_redraw()
-			return
-	_seed += 1
-	var drift := float((_seed * 37) % 7 - 3) * 9.0
-	entries.append({
-		"victim": victim, "amount": amount, "point": point, "at": at,
-		"headshot": headshot, "age": 0.0, "drift": drift,
-	})
-	queue_redraw()
+	_add_damage(victim, amount, point, at, headshot)
 
 
 ## The numbers on screen as words, oldest first: what a suite reads.

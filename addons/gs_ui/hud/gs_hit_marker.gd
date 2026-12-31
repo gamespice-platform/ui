@@ -38,13 +38,7 @@ func alpha() -> float:
 
 
 func flash(p_kill: bool = false, p_headshot: bool = false) -> void:
-	if kill and not p_kill and age < life * 0.5:
-		return
-	kill = p_kill
-	headshot = p_headshot
-	age = 0.0
-	life = kill_sec if p_kill else hit_sec
-	queue_redraw()
+	_flash_marker(p_kill, p_headshot)
 
 
 func advance(delta: float) -> void:
