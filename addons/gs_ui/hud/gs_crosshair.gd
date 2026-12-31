@@ -119,10 +119,7 @@ func _ready() -> void:
 ## The widget's [member GSHudWidget.source] returns it, so a game binds one callable
 ## and nothing else.
 func _on_value(current: Variant) -> void:
-	_target_degrees = float(current) if typeof(current) != TYPE_NIL else 0.0
-	if close_sec <= 0.0 or _target_degrees >= _spread_degrees:
-		_spread_degrees = _target_degrees
-	queue_redraw()
+	_cross_value(current)
 
 
 ## Seconds a narrowing gap takes to close by two thirds; a widening one opens at once, so the drawn
@@ -134,15 +131,7 @@ var _target_degrees: float = 0.0
 
 ## Eases the drawn spread toward the last one set; public so a suite can step it without a frame.
 func ease_spread(delta: float) -> void:
-	if _spread_degrees <= _target_degrees:
-		return
-	if close_sec <= 0.0:
-		_spread_degrees = _target_degrees
-	else:
-		_spread_degrees = lerpf(_target_degrees, _spread_degrees, exp(-delta / close_sec))
-		if _spread_degrees - _target_degrees < 0.001:
-			_spread_degrees = _target_degrees
-	queue_redraw()
+	_cross_ease(delta)
 
 
 ## The spread in degrees the gap is drawn for now.
@@ -189,29 +178,7 @@ static func opacity_for_aim(fraction: float, hide_by: float = 0.5) -> float:
 ## Moves [member aim_opacity] toward what the aim says, over [member aim_fade_sec]. Public so a
 ## suite can step it without a frame.
 func follow_aim(delta: float) -> void:
-	if aim_source.is_valid():
-		var v: Variant = aim_source.call()
-		set_aim(float(v) if (v is float or v is int) else 0.0)
-	var target := opacity_for_aim(_aim, aim_hide_by)
-	var was := aim_opacity
-	if aim_fade_sec <= 0.0:
-		aim_opacity = target
-	else:
-		aim_opacity = move_toward(aim_opacity, target, delta / aim_fade_sec)
-	if not is_equal_approx(was, aim_opacity):
-		queue_redraw()
-
-
-func _process(delta: float) -> void:
-	_advance_widget(delta)
-	if alive_source.is_valid():
-		set_alive(_source_alive(alive_source))
-	follow_aim(delta)
-	ease_spread(delta)
-
-	if _hit_until_ms > 0 and Time.get_ticks_msec() >= _hit_until_ms:
-		_hit_until_ms = 0
-		queue_redraw()
+	_cross_aim(delta)
 
 
 ## Per-weapon multiplier on the whole gap (a sniper opens wider, an automatic sits tighter).
@@ -235,53 +202,6 @@ func gap_pixels() -> float:
 	var radius := focal * tan(deg_to_rad(_spread_degrees))
 
 	return minf(max_gap, (base_gap + radius) * gap_scale)
-
-
-func _draw() -> void:
-	if not is_shown():
-		return
-
-	var centre := size * 0.5
-	var gap := gap_pixels()
-	var tint := GSHudPiece.themed(self, hit_colour, &"low") if _hit_until_ms > 0 else GSHudPiece.themed(self, colour, &"text")
-	tint.a *= aim_opacity
-	var edge_base := GSHudPiece.themed(self, outline_colour, &"ink")
-	var edge := Color(edge_base, edge_base.a * 0.67 * aim_opacity)
-
-	var arms: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]
-
-	if top_arm:
-		arms.append(Vector2.UP)
-
-	if outline:
-		for direction in arms:
-			draw_line(
-				centre + direction * gap,
-				centre + direction * (gap + length),
-				edge,
-				thickness + 2.0
-			)
-
-	for direction in arms:
-		draw_line(
-			centre + direction * gap,
-			centre + direction * (gap + length),
-			tint,
-			thickness
-		)
-
-	if hold_progress > 0.0:
-		var ring := gap + length + 7.0
-		draw_arc(centre, ring, 0.0, TAU, 48, edge, thickness + 3.0, true)
-		draw_arc(centre, ring, -PI * 0.5, -PI * 0.5 + TAU * hold_progress, 48, tint, thickness + 1.0, true)
-
-	if not centre_dot:
-		return
-
-	if outline:
-		draw_circle(centre, dot_radius + 1.0, edge)
-
-	draw_circle(centre, dot_radius, tint)
 
 
 func describe() -> Dictionary:
