@@ -1,6 +1,6 @@
 @tool
 class_name GSHud
-extends Control
+extends GSSimHudNode
 
 ## The always-on layer: crosshair, health, ammo, kill feed, chat.
 ##

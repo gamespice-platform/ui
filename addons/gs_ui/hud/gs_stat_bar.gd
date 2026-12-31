@@ -80,26 +80,6 @@ func _on_value(current: Variant) -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
-	super._process(delta)
-
-	if is_equal_approx(_shown, _target):
-		return
-
-	if ease_sec <= 0.0:
-		_shown = _target
-	else:
-		# Exponential rather than linear: a linear catch-up takes the same time for a
-		# one-point change as for a hundred-point one, which reads as a bar that is
-		# broken for small hits.
-		_shown = lerpf(_shown, _target, clampf(delta / ease_sec, 0.0, 1.0))
-
-		if absf(_shown - _target) < 0.01:
-			_shown = _target
-
-	queue_redraw()
-
-
 func fraction() -> float:
 	return clampf(_target / _max, 0.0, 1.0)
 

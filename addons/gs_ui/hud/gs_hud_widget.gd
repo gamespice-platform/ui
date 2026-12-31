@@ -1,6 +1,6 @@
 @tool
 class_name GSHudWidget
-extends Control
+extends GSSimHudWidgetNode
 
 ## Base for anything that shows a number the game already has.
 ##
@@ -50,29 +50,6 @@ func bind(reader: Callable) -> GSHudWidget:
 	source = reader
 	refresh()
 	return self
-
-
-func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or not source.is_valid():
-		return
-
-	if refresh_on_change:
-		var current: Variant = source.call()
-
-		if not _has_value or not _same(current, value):
-			_commit(current)
-			return
-
-	if refresh_rate <= 0.0:
-		return
-
-	_accumulator += delta
-
-	if _accumulator < 1.0 / refresh_rate:
-		return
-
-	_accumulator = 0.0
-	refresh()
 
 
 ## Re-reads the value now.

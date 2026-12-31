@@ -203,7 +203,7 @@ func follow_aim(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	super._process(delta)
+	_advance_widget(delta)
 	if alive_source.is_valid():
 		set_alive(bool(alive_source.call()))
 	follow_aim(delta)
