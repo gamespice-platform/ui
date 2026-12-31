@@ -156,31 +156,9 @@ func _on_push() -> void:
 	refresh()
 
 
-func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or not visible:
-		return
-	_since += delta
-	if _since >= refresh_sec:
-		refresh()
-
-
 ## Rebuilds the rows from [member row_fn] now.
 func refresh() -> void:
-	_since = 0.0
-	_build()
-	_title.text = title_text
-	_apply_look()
-	if not columns.is_empty():
-		table.set_columns(columns)
-	if row_fn.is_valid():
-		var rows: Variant = row_fn.call()
-		if rows is Array:
-			var typed: Array[Dictionary] = []
-			for row in rows:
-				if row is Dictionary:
-					typed.append(row)
-			table.set_rows(typed)
-			_show_count(typed.size())
+	refresh_scoreboard()
 
 
 ## Raises [signal _count_changed] only when the player count moves, so the label's text is

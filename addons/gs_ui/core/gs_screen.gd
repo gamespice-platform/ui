@@ -1,6 +1,6 @@
 @tool
 class_name GSScreen
-extends Control
+extends GSSimScreenNode
 
 ## One full-screen thing: a pause menu, a settings panel, a scoreboard, a loadout
 ## picker.

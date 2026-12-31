@@ -1,6 +1,6 @@
 @tool
 class_name GSTableView
-extends Control
+extends GSSimTableNode
 
 ## Rows and columns. The scoreboard, the server browser, and a stats panel.
 ##
@@ -70,29 +70,6 @@ var _font: Font = null
 ## A row that draws its own fill: the accent chip for your own row, a wash under the mouse.
 ## An [HBoxContainer] still, so anything that walks the table by node finds what it always did.
 ## Both boxes are shared by every row of the table; a row only holds references.
-class _Row extends HBoxContainer:
-	var rest: StyleBox = null
-	var over: StyleBox = null
-	var _hot: bool = false
-
-	func arm(rest_box: StyleBox, hover_box: StyleBox) -> void:
-		rest = rest_box
-		over = hover_box
-		if over != null:
-			mouse_filter = Control.MOUSE_FILTER_PASS
-			mouse_entered.connect(_set_hot.bind(true))  # perf-lint: allow dynamic_call wired once when the row is armed
-			mouse_exited.connect(_set_hot.bind(false))  # perf-lint: allow dynamic_call wired once when the row is armed
-
-	func _set_hot(on: bool) -> void:
-		_hot = on
-		queue_redraw()
-
-	func _draw() -> void:
-		var box: StyleBox = over if (_hot and over != null and rest == null) else rest
-		if box != null:
-			draw_style_box(box, Rect2(Vector2.ZERO, size))
-
-
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
@@ -118,20 +95,6 @@ func _ensure_grid() -> void:
 	_grid.name = "Grid"
 	_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_grid)
-
-
-## Declares the columns. Rebuilds the table.
-func set_columns(p_columns: Array[Dictionary]) -> void:
-	columns = p_columns
-	_ensure_grid()
-	_rebuild()
-
-
-## Replaces the rows. Each is `{column key: value}`, plus an optional
-## `"highlight": bool` and an optional `"colour": Color` for the whole row.
-func set_rows(rows: Array[Dictionary]) -> void:
-	_rows = rows
-	_rebuild()
 
 
 func rows() -> Array[Dictionary]:
@@ -174,127 +137,6 @@ func apply_theme(t: GSUiTheme, scale: float = 1.0) -> void:
 	_rebuild()
 
 
-func _tone_colour(column: Dictionary, row: Dictionary, value: Variant, fallback: Color) -> Color:  # perf-lint: allow untyped_array a row is a Dictionary the game owns
-	if _look == null:
-		return fallback
-	var tone: Variant = column.get("tone", null)
-	if tone == &"ping":
-		if value is int or value is float:
-			return _look.ping_colour(float(value))
-		return fallback
-	if tone == &"team":
-		var tint: Variant = row.get("team_colour", null)
-		if tint is Color:
-			return tint
-	return fallback
-
-
-func _rebuild() -> void:
-	_ensure_grid()
-
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
-
-	if columns.is_empty():
-		return
-
-	if show_header:
-		var header := _make_row()
-
-		for column in columns:
-			header.add_child(
-				_make_cell(str(column.get("title", "")), header_colour, column)
-			)
-
-		_grid.add_child(header)
-
-	for index in range(visible_row_count()):
-		var row: Dictionary = _rows[index]
-		var colour: Color = row.get("colour", row_colour)
-
-		if bool(row.get("highlight", false)):
-			colour = highlight_colour
-
-		var line := _make_row()
-		var mine := bool(row.get("highlight", false)) and _chip != null
-		line.arm(_chip if mine else null, _hover)
-
-		for column in columns:
-			var key := StringName(str(column.get("key", "")))
-			if StringName(str(column.get("kind", ""))) == &"icon":
-				line.add_child(_make_icon(row.get(key, null), column))
-			else:
-				var cell_colour := _tone_colour(column, row, row.get(key, ""), colour)
-				line.add_child(_make_cell(str(row.get(key, "")), cell_colour, column))
-
-		_grid.add_child(line)
-
-
-func _make_row() -> _Row:
-	var row := _Row.new()
-	row.add_theme_constant_override("separation", int(column_gap))
-	return row
-
-
-## A picture cell, for a column with `"kind": &"icon"`: an avatar beside a name. The row's
-## value is a [Texture2D], or anything else for an empty square the same size, so a player
-## with no picture does not shift the columns after them.
-func _make_icon(value: Variant, column: Dictionary) -> Control:
-	var side := float(column.get("size", 24.0))
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(side, side)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if value is Texture2D:
-		icon.texture = value
-	return icon
-
-
-func _make_cell(text: String, colour: Color, column: Dictionary) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", colour)
-	if _font != null:
-		label.add_theme_font_override("font", _font)
-	label.horizontal_alignment = int(
-		column.get("align", HORIZONTAL_ALIGNMENT_LEFT)
-	) as HorizontalAlignment
-	label.clip_text = true
-
-	# AN ABSENT WIDTH IS AN EQUAL SHARE, NOT NOTHING.
-	#
-	# It used to be `0.0` -> `SIZE_FILL`, which reads as "take your content's width" and is
-	# not, because `clip_text` two lines above sets a Label's minimum size to ZERO. So a
-	# column with no width collapsed to nothing and the one column that had one took the
-	# whole row -- and `scoreboard_columns()` gives a width only to `name`.
-	#
-	# What that means is that **every scoreboard and every server browser in this family
-	# has shown one column**: no kills, no deaths, no assists, no score, no ping, no mass,
-	# no player count. The data was right, the columns were in `describe()`, and the suite
-	# asserted both. A rendered frame of game-fatal-contact's scoreboard is what showed it, and
-	# there is no assertion that could have: the cells exist, the rows exist, and the
-	# widths they were laid out at are a property of a frame nothing was drawing.
-	#
-	# A column that genuinely wants to shrink to its content asks for it by name, because
-	# that is the rarer thing and the one worth spelling.
-	var width := float(column.get("width", 1.0))
-
-	if width > 0.0:
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.size_flags_stretch_ratio = width
-	else:
-		# Explicitly zero, and therefore explicitly asked for. `clip_text` is turned off
-		# with it: a column sized to its content whose minimum size is zero is a column
-		# that is not there, which is the bug above.
-		label.clip_text = false
-		label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-
-	return label
-
-
-## The standard scoreboard columns, so a game does not have to invent them.
 static func scoreboard_columns() -> Array[Dictionary]:
 	return [
 		{"key": &"name", "title": "Player", "width": 3.0},
