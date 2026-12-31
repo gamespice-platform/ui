@@ -205,7 +205,7 @@ func follow_aim(delta: float) -> void:
 func _process(delta: float) -> void:
 	_advance_widget(delta)
 	if alive_source.is_valid():
-		set_alive(bool(alive_source.call()))
+		set_alive(_source_alive(alive_source))
 	follow_aim(delta)
 	ease_spread(delta)
 
