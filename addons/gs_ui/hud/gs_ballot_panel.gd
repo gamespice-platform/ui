@@ -430,64 +430,6 @@ func _target_of(voter: String) -> Vector2:
 
 # --- Drawing ----------------------------------------------------------------
 
-func _draw() -> void:
-	var t := _theme()
-	var font := t.font if t.font != null else get_theme_default_font()
-	var fs := t.font_size
-	var pad := t.padding
-	var box := StyleBoxFlat.new()
-	box.bg_color = t.background
-	box.border_color = t.outline
-	box.set_border_width_all(int(t.border))
-	box.set_corner_radius_all(int(t.corner))
-	draw_style_box(box, Rect2(Vector2.ZERO, size))
-
-	var heading_y := pad + float(t.heading_size)
-	var left := int(ceil(seconds_left()))
-	var clock := "%d:%02d" % [left / 60, left % 60] if _open else ""
-	var clock_w := font.get_string_size(clock, HORIZONTAL_ALIGNMENT_LEFT, -1, t.heading_size).x if _open else 0.0
-	var title_w := panel_width - pad * 2.0 - (clock_w + 12.0 if _open else 0.0)
-	var title_size := _heading_size_for(font, _title, title_w, t.heading_size, fs)
-	draw_string(font, Vector2(pad, heading_y), _fit(font, _title, title_w, title_size), HORIZONTAL_ALIGNMENT_LEFT, -1, title_size, t.text)
-
-	if _open:
-		draw_string(font, Vector2(pad, heading_y), clock, HORIZONTAL_ALIGNMENT_RIGHT, panel_width - pad * 2.0, t.heading_size, t.danger if left <= 5 else t.accent)
-		draw_string(font, Vector2(pad, heading_y + fs + 8.0), _hint(), HORIZONTAL_ALIGNMENT_LEFT, panel_width - pad * 2.0, fs - 2, t.text_dim)
-	elif _winner != "":
-		draw_string(font, Vector2(pad, heading_y + fs + 8.0), "%s won" % _winner, HORIZONTAL_ALIGNMENT_LEFT, panel_width - pad * 2.0, fs, t.good)
-
-	var mine := int(_voters.get(local_voter, -1)) if local_voter != "" else -1
-
-	for i in _row_rects.size():
-		var rect := _row_rects[i]
-		var row := StyleBoxFlat.new()
-		row.bg_color = t.surface_hover if i == _hover else t.surface
-		row.set_corner_radius_all(int(t.corner))
-
-		if i == mine:
-			row.border_color = t.accent
-			row.set_border_width_all(2)
-
-		if not _open and _winner != "" and str(_options[i]["label"]) == _winner:
-			row.border_color = t.good
-			row.set_border_width_all(2)
-
-		draw_style_box(row, rect)
-
-		var baseline := rect.position.y + rect.size.y * 0.5 + fs * 0.35
-		var number := ("%d" % ((i + 1) % 10)) if allows_numbers() else "•"
-		draw_string(font, Vector2(rect.position.x + 8.0, baseline), number, HORIZONTAL_ALIGNMENT_LEFT, 20.0, fs, t.accent)
-		# The label gets everything left of the avatars, and is shortened with an ellipsis
-		# rather than cut: "Foundry (low gravit" reads as a typo, "Foundry (low…" does not.
-		var label_width := _strip_left(i) - rect.position.x - 38.0
-		draw_string(font, Vector2(rect.position.x + 30.0, baseline), _fit(font, str(_options[i]["label"]), label_width, fs), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, t.text)
-		draw_string(font, Vector2(rect.position.x, baseline), _format_votes(float(_options[i]["votes"])), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 8.0, fs, t.text_dim)
-
-	# Avatars last, over every row, because they travel between them.
-	for voter: Variant in _positions:
-		_draw_avatar(str(voter), _positions[voter], font)
-
-
 ## Where row [param index]'s avatars begin, from the left: the label stops short of it.
 func _strip_left(index: int) -> float:
 	var rect := _row_rects[index]

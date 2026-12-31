@@ -1,5 +1,5 @@
 class_name GSFormRow
-extends MarginContainer
+extends GSSimFormRowNode
 
 ## One field of a form: name, description, the editor its type needs, reset-to-default and an inline error.
 
@@ -493,15 +493,6 @@ func _step_button(glyph: String, tip: String, row: HBoxContainer, dir: int) -> B
 	return b
 
 
-func _draw_grip(grip: Control) -> void:
-	var r := maxf(1.5, tokens.px(1.6))
-	var gap := float(tokens.px(6.0))
-	var mid := grip.size * 0.5
-	for dx in [-0.5, 0.5]:
-		for dy in [-1.0, 0.0, 1.0]:
-			grip.draw_circle(mid + Vector2(dx * gap * 0.8, dy * gap), r, tokens.text_faint)
-
-
 ## Up and down are disabled at the ends of the list.
 func _sync_list_buttons() -> void:
 	var rows := _item_rows()
@@ -617,12 +608,3 @@ func _set_error(message: String) -> void:
 			e.add_theme_stylebox_override("normal", b)
 		else:
 			e.remove_theme_stylebox_override("normal")
-
-
-func _draw() -> void:
-	if bar <= 0.001:
-		return
-	var tint := tokens.box(Color(tokens.accent, 0.09 * bar), tokens.radius - 2)
-	draw_style_box(tint, Rect2(Vector2.ZERO, size))
-	var h := size.y * 0.6
-	draw_style_box(tokens.box(Color(tokens.accent, bar), 4), Rect2(0, (size.y - h) * 0.5, maxf(3.0, float(tokens.px(3.0))), h))

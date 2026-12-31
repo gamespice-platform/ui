@@ -412,53 +412,6 @@ func _pressed(event: InputEvent, action: StringName) -> bool:
 ## the game therefore consumes them before the [LineEdit] — a chat box nobody can type in,
 ## which is what the first draft of this was. Here the box is already the focus owner, so
 ## what it does not accept is what the line edit gets.
-func _on_entry_gui_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not (event as InputEventKey).pressed:
-		return
-
-	var key := event as InputEventKey
-
-	match key.keycode:
-		KEY_ESCAPE:
-			if _assist != null and _assist.is_picker_open():
-				_assist.toggle_picker()
-			else:
-				close()
-			_entry.accept_event()
-			return
-		KEY_UP:
-			_recall_step(1)
-			_entry.accept_event()
-			return
-		KEY_DOWN:
-			_recall_step(-1)
-			_entry.accept_event()
-			return
-		KEY_PAGEUP:
-			scroll_history(history_page)
-			_entry.accept_event()
-			return
-		KEY_PAGEDOWN:
-			scroll_history(-history_page)
-			_entry.accept_event()
-			return
-		KEY_TAB:
-			if _assist != null and _assist.accept_suggestion():
-				_entry.accept_event()
-				return
-			# Tab is focus navigation everywhere else in a user interface, and focus
-			# navigation out of a chat box is a box that stops taking letters with no
-			# visible reason. It cycles the channel here, or it does nothing.
-			if cycle_action == &"" or not InputMap.has_action(cycle_action):
-				cycle_channel()
-			_entry.accept_event()
-			return
-
-	if _pressed(event, cycle_action):
-		cycle_channel()
-		_entry.accept_event()
-
-
 func _on_submitted(text: String) -> void:
 	var trimmed := text.strip_edges()
 
@@ -633,10 +586,6 @@ func history() -> Array:
 func _show_history() -> void:
 	if _history_view != null:
 		GSChatParts.show_history(self, _history_view, _rows(), _scroll)
-
-
-func _draw_backdrop() -> void:
-	_box = GSChatParts.draw_panel(self, _history_view, _box)
 
 
 ## Rebuilds the font the feeds draw and wrap with (the emoji fallback), and the entry's look; on build and on a theme change.

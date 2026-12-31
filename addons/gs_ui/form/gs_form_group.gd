@@ -1,5 +1,5 @@
 class_name GSFormGroup
-extends PanelContainer
+extends GSSimFormGroupNode
 
 ## A collapsible rounded card holding rows and nested cards; the body eases open and shut.
 
@@ -144,14 +144,3 @@ func _place_header_parts() -> void:
 	var h := _header.size.y
 	_chev.position = Vector2(w - tokens.sp(4) - _chev.size.x, (h - _chev.size.y) * 0.5)
 	_badge.position = Vector2(_chev.position.x - tokens.sp(3) - _badge.get_minimum_size().x, (h - _badge.get_minimum_size().y) * 0.5)
-
-
-func _draw_chevron() -> void:
-	var s := _chev.size.x
-	var c := tokens.text_dim
-	var a := Vector2(s * 0.22, s * 0.38)
-	var b := Vector2(s * 0.5, s * 0.66)
-	var d := Vector2(s * 0.78, s * 0.38)
-	_chev.draw_set_transform(Vector2(s * 0.5, s * 0.5), -PI * 0.5 * (1.0 - chev), Vector2.ONE)
-	var o := Vector2(s * 0.5, s * 0.5)
-	_chev.draw_polyline(PackedVector2Array([a - o, b - o, d - o]), c, float(tokens.px(2.0)), true)
