@@ -1,6 +1,6 @@
 @tool
 class_name GSBindingsPanel
-extends VBoxContainer
+extends GSSimBindingsPanelNode
 
 ## Rebinding, with conflict detection and a file that survives a restart.
 ##
@@ -271,37 +271,6 @@ func cancel_capture() -> void:
 
 func is_capturing() -> bool:
 	return _capturing != &""
-
-
-func _input(event: InputEvent) -> void:
-	if _capturing == &"":
-		return
-
-	if event is InputEventMouseMotion:
-		return
-
-	if not event.is_pressed() or event.is_echo():
-		return
-
-	if event is InputEventMouseButton and not allow_mouse:
-		return
-
-	# Escape cancels rather than binding. Without it, a player who opens the capture
-	# by accident binds escape to something and can no longer leave any menu.
-	if event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE:
-		cancel_capture()
-		get_viewport().set_input_as_handled()
-		return
-
-	var action := _capturing
-	var res := bind_action(action, event)
-
-	get_viewport().set_input_as_handled()
-
-	if not res.ok:
-		binding_refused.emit(action, res.error.message)
-
-	cancel_capture()
 
 
 ## Binds [param event] to [param action], replacing what was there.

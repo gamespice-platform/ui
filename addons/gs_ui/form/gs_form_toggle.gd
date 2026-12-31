@@ -1,5 +1,5 @@
 class_name GSFormToggle
-extends Control
+extends GSSimFormToggleNode
 
 ## A pill switch whose knob slides; clicks, touch, Enter and Space all flip it.
 
@@ -41,35 +41,3 @@ func flip() -> void:
 	pressed = not pressed
 	tokens.go(self, self, "t", 1.0 if pressed else 0.0, 0.16)
 	toggled.emit(pressed)
-
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		flip()
-		accept_event()
-	elif event.is_action_pressed(&"ui_accept"):
-		flip()
-		accept_event()
-
-
-func _draw() -> void:
-	var h := minf(size.y, tokens.px(26.0 if not tokens.touch else 30.0))
-	var w := minf(size.x, tokens.px(46.0))
-	var r := Rect2(Vector2(0, (size.y - h) * 0.5), Vector2(w, h))
-	var off := tokens.field_hover if _hover else tokens.field
-	var track := off.lerp(tokens.accent, t)
-	var sb := tokens.box(track, int(h / tokens.scale / 2.0) + 1)
-	if not pressed and t < 0.5:
-		sb.border_color = tokens.border.lerp(tokens.text_faint, 0.4)
-		sb.set_border_width_all(1)
-	draw_style_box(sb, r)
-	var pad := tokens.px(3.0)
-	var d := h - pad * 2.0
-	var x := r.position.x + pad + (w - pad * 2.0 - d) * t
-	var knob_col := tokens.text_dim.lerp(tokens.accent_ink if tokens.is_dark else Color.WHITE, t)
-	if tokens.is_dark and t < 0.5:
-		knob_col = tokens.text_dim
-	draw_circle(Vector2(x + d * 0.5, r.position.y + h * 0.5), d * 0.5, knob_col)
-	if has_focus():
-		var ring := tokens.box(Color.TRANSPARENT, int(h / tokens.scale / 2.0) + 3, tokens.accent, maxi(2, tokens.px(2.0)))
-		draw_style_box(ring, r.grow(tokens.px(3.0)))

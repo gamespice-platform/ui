@@ -1,5 +1,5 @@
 class_name GSFormSlider
-extends Control
+extends GSSimFormSliderNode
 
 ## A rounded slider: drag, touch, arrow keys and gamepad d-pad; the knob grows while held or focused.
 
@@ -67,46 +67,3 @@ func _commit(v: float) -> void:
 
 func _pad() -> float:
 	return float(tokens.px(10.0))
-
-
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_drag = event.pressed
-		if event.pressed:
-			grab_focus()
-			_set_from_x(event.position.x)
-		_refresh()
-		accept_event()
-	elif event is InputEventMouseMotion and _drag:
-		_set_from_x(event.position.x)
-		accept_event()
-	elif event.is_action_pressed(&"ui_left", true):
-		_commit(value - step)
-		accept_event()
-	elif event.is_action_pressed(&"ui_right", true):
-		_commit(value + step)
-		accept_event()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_HOME:
-		_commit(min_value)
-		accept_event()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_END:
-		_commit(max_value)
-		accept_event()
-
-
-func _draw() -> void:
-	var pad := _pad()
-	var th := float(tokens.px(6.0))
-	var cy := size.y * 0.5
-	var track := Rect2(pad, cy - th * 0.5, size.x - pad * 2.0, th)
-	draw_style_box(tokens.box(tokens.field_hover, 99), track)
-	var fill := Rect2(track.position, Vector2(track.size.x * fraction(), th))
-	if fill.size.x > 0.5:
-		draw_style_box(tokens.box(tokens.accent, 99), fill)
-	var cx := track.position.x + track.size.x * fraction()
-	var radius := float(tokens.px(8.0)) + float(tokens.px(2.0)) * lift
-	draw_circle(Vector2(cx, cy + 1.0), radius + 1.0, Color(0, 0, 0, 0.18))
-	draw_circle(Vector2(cx, cy), radius, tokens.text if tokens.is_dark else Color.WHITE)
-	draw_arc(Vector2(cx, cy), radius, 0.0, TAU, 32, tokens.accent, float(tokens.px(2.0)), true)
-	if has_focus():
-		draw_arc(Vector2(cx, cy), radius + float(tokens.px(4.0)), 0.0, TAU, 40, Color(tokens.accent, 0.55), float(tokens.px(2.0)), true)

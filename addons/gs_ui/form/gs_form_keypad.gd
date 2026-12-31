@@ -1,5 +1,5 @@
 class_name GSFormKeypad
-extends Control
+extends GSSimFormKeypadNode
 
 ## An on-screen keyboard for one LineEdit, so a controller-only player can type: d-pad walks the keys, accept presses, X backspaces, Y types a space, shoulder shifts, Start confirms, cancel restores the text.
 
@@ -249,29 +249,6 @@ func _update_preview() -> void:
 		t = "•".repeat(t.length())
 	var at := clampi(_caret, 0, t.length())
 	_preview.text = t.insert(at, "|")
-
-
-func _input(event: InputEvent) -> void:
-	if target == null:
-		return
-	var vp := get_viewport()
-	if event.is_action_pressed(&"ui_cancel"):
-		close(false)
-	elif event is InputEventJoypadButton and event.pressed:
-		match event.button_index:
-			JOY_BUTTON_X:
-				backspace()
-			JOY_BUTTON_Y:
-				type(" ")
-			JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER:
-				set_shifted(not shifted)
-			JOY_BUTTON_START:
-				close(true)
-			_:
-				return
-	else:
-		return
-	vp.set_input_as_handled()
 
 
 func _on_focus(node: Control) -> void:
