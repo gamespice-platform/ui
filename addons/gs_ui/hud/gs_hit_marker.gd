@@ -47,18 +47,8 @@ func flash(p_kill: bool = false, p_headshot: bool = false) -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
-	super(delta)
-	if Engine.is_editor_hint():
-		return
-	advance(delta)
-
-
 func advance(delta: float) -> void:
-	if age > life:
-		return
-	age += delta
-	queue_redraw()
+	_advance_marker(delta)
 
 
 func footprint() -> Rect2:

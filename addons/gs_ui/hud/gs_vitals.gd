@@ -145,42 +145,9 @@ func number_text() -> String:
 	return status if status != "" else str(int(ceilf(health)))
 
 
-func _process(delta: float) -> void:
-	super(delta)
-	if Engine.is_editor_hint():
-		return
-	advance(delta)
-
-
 ## Moves the eased bars on by [param delta] seconds. Public so a suite can step it.
 func advance(delta: float) -> void:
-	var target := fraction()
-	var target_armour := armour_fraction()
-	var before := _shown
-	var before_armour := _shown_armour
-	var before_streak := _shown_streak
-	var target_streak := streak_fraction()
-	var pulsing := _since_streak < 0.3
-	_since_streak += delta
-	if ease_sec <= 0.0:
-		_shown = target
-		_shown_armour = target_armour
-		_shown_streak = target_streak
-	else:
-		# Exponential, not linear: a linear catch-up takes as long for one point as for a
-		# hundred, which reads as a bar that is broken for small hits.
-		var k := 1.0 - exp(-delta * 3.0 / ease_sec)
-		_shown = lerpf(_shown, target, k)
-		_shown_armour = lerpf(_shown_armour, target_armour, k)
-		_shown_streak = lerpf(_shown_streak, target_streak, k)
-		if absf(_shown_streak - target_streak) < 0.001:
-			_shown_streak = target_streak
-		if absf(_shown - target) < 0.001:
-			_shown = target
-		if absf(_shown_armour - target_armour) < 0.001:
-			_shown_armour = target_armour
-	if _shown != before or _shown_armour != before_armour or _shown_streak != before_streak or pulsing:
-		queue_redraw()
+	_advance_vitals(delta)
 
 
 func _plate() -> Rect2:

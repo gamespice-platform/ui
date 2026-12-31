@@ -1,6 +1,6 @@
 @tool
 class_name GSFeedView
-extends Control
+extends GSSimHudNode
 
 ## A bounded, self-expiring list of lines. The kill feed, and the chat history.
 ##
@@ -150,38 +150,7 @@ func clear() -> void:
 ## out real seconds — which is the difference between a test that runs in a millisecond
 ## and one that runs in six.
 func expire(now_ms: int) -> int:
-	if hold or lifetime_sec <= 0.0:
-		return 0
-
-	var limit := int(lifetime_sec * 1000.0)
-	var dropped := 0
-
-	# From the front: lines are appended in time order, so the first one that is still
-	# alive means every one after it is too.
-	while not _lines.is_empty():
-		var oldest: Dictionary = _lines[0]
-
-		if now_ms - int(oldest["at_ms"]) < limit:
-			break
-
-		_lines.remove_at(0)
-		line_expired.emit(oldest)
-		dropped += 1
-
-	if dropped > 0:
-		queue_redraw()
-
-	return dropped
-
-
-func _process(_delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-
-	var now := Time.get_ticks_msec()
-
-	if expire(now) == 0 and _is_fading(now):
-		queue_redraw()
+	return _expire_feed(now_ms)
 
 
 ## Whether a frame at [param now_ms] can differ from the last one. Lines are oldest first

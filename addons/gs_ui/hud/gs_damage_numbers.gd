@@ -72,21 +72,8 @@ func clear() -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
-	super(delta)
-	if Engine.is_editor_hint():
-		return
-	advance(delta)
-
-
 func advance(delta: float) -> void:
-	if entries.is_empty():
-		return
-	for i in range(entries.size() - 1, -1, -1):
-		entries[i]["age"] = float(entries[i]["age"]) + delta
-		if float(entries[i]["age"]) >= life_sec:
-			entries.remove_at(i)
-	queue_redraw()
+	_advance_damage(delta)
 
 
 ## Where an entry is drawn this frame, in this control's space; NAN when it is behind the

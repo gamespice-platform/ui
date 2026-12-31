@@ -119,23 +119,6 @@ func _row_width() -> float:
 	return float(n) * SLOT_W + float(n - 1) * GAP
 
 
-func _process(delta: float) -> void:
-	super._process(delta)
-	var moving := false
-	var step := 1.0 - exp(-EASE * delta)
-	for i in _slots.size():
-		var goal := 1.0 if bool((_slots[i] as Dictionary).get("selected", false)) else 0.0
-		if absf(_lift[i] - goal) > 0.002:
-			_lift[i] = lerpf(_lift[i], goal, step)
-			moving = true
-	var share := minf(_carried / _limit, 1.0) if _weight_on else 0.0
-	if absf(_shown_share - share) > 0.002:
-		_shown_share = lerpf(_shown_share, share, step)
-		moving = true
-	if moving:
-		queue_redraw()
-
-
 func _draw() -> void:
 	if layout_kind == Layout.STACK:
 		_draw_stack()
