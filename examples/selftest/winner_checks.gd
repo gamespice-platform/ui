@@ -98,9 +98,9 @@ func _test_winner_fit() -> void:
 	var probe := Label.new()
 	probe.text = long_name
 	var base := probe.get_theme_font("font").get_string_size(long_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
-	var fs := r._fit_font(probe, 64, 600.0)
+	var fs := GSSimWinnerRevealNode.fit_font(probe, 64, 600.0)
 	var fit_w := probe.get_theme_font("font").get_string_size(long_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_check(base > 600.0 and fit_w <= 600.0 and fs < 64 and r._fit_font(probe, 8, 600.0) == 8,
+	_check(base > 600.0 and fit_w <= 600.0 and fs < 64 and GSSimWinnerRevealNode.fit_font(probe, 8, 600.0) == 8,
 		"a long winner name is shrunk to its label instead of cut off, a short one is left (%d: %.0f of 600)" % [fs, fit_w])
 	probe.free()
 	var _shown := r.present([{"name": "Ada", "score": "1"}])
@@ -110,10 +110,10 @@ func _test_winner_fit() -> void:
 	cover.size = Vector2(30, 30)
 	add_child(cover)
 	r._refresh_cover()
-	var clear_x: float = r._podium_centre(Vector2(64, 64), 10.0)
+	var clear_x: float = r.podium_centre(Vector2(64, 64), 10.0)
 	cover.position = Vector2(40, 0)
 	r._refresh_cover()
-	_check(clear_x == 32.0 and r._podium_centre(Vector2(64, 64), 10.0) < 32.0,
+	_check(clear_x == 32.0 and r.podium_centre(Vector2(64, 64), 10.0) < 32.0,
 		"a ballot on the right moves the podium left of it, and one off to the side leaves it centred")
 	cover.free()
 	r.free()
