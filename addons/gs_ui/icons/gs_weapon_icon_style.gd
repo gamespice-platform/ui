@@ -43,7 +43,7 @@ func filter(canvas: CanvasItem, sprite := true) -> void:
 func halo(canvas: CanvasItem, id: StringName, at: Vector2, height: float, alpha: float, max_width: float) -> void:
 	if style != &"pixel":
 		return
-	var tex := icon_set().silhouette_for(id, &"", Color(1, 1, 1, 0.9))
+	var tex: Texture2D = icon_set().silhouette_for(id, &"", Color(1, 1, 1, 0.9))
 	if tex == null:
 		return
 	var s := tex.get_size()
