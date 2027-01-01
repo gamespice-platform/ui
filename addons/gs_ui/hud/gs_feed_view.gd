@@ -107,7 +107,7 @@ func add_text(text: String, colour: Color = Color.WHITE) -> Dictionary:
 ##
 ## Takes strings and colours rather than a `GSKillFeed.Entry`, so GameSpice UI never names
 ## a GameSpice Match type. A game passes whatever its own feed holds.
-func add_kill(
+func add_kill(  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	killer_name: String,
 	killer_colour: Color,
 	cause: String,

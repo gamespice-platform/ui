@@ -68,7 +68,7 @@ static func _words(parts: Array) -> Array[Dictionary]:
 
 
 ## Pushes every full chunk of [param word] onto [param rows] and returns the remainder.
-static func _break_long(
+static func _break_long(  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	word: String, colour: Variant, font: Font, font_size: int, limit: float, rows: Array
 ) -> String:
 	var chunk := ""
