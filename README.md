@@ -1,6 +1,6 @@
 [![UI - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/ui/main/docs/banner.png)](https://moddingcommunity.com/a/11-gs-ui)
 
-Screens, HUD and menus for a Godot 4 game, with no art assets. A screen stack that works out z-order, input blocking and mouse mode from one place, a settings panel generated from any `GSConfig`, a rebinder with conflict detection, and data-driven HUD widgets.
+Screens, HUD and menus for a Godot 4.7+ game, with no art assets. A screen stack that works out z-order, input blocking and mouse mode from one place, a settings panel generated from any `GSConfig`, a rebinder with conflict detection, and data-driven HUD widgets.
 
 A GameSpice addon, MIT licensed, built with Claude Code. Run `examples/ui_selftest.tscn` and `examples/form_selftest.tscn` headless to test it. Every game in [Zee's Games](https://zeesgames.com) draws its menus and HUD with it on live servers. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/ui/issues).
 
@@ -18,7 +18,7 @@ Rendered from the addon's own screenshot scene (`tools/screenshot.sh`).
 
 ## Install / Getting started
 
-1. Get [Godot 4.7](https://godotengine.org/download).
+1. Get [Godot 4.7+](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_ui/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable both in *Project > Project Settings > Plugins*.
 
 ```bash
