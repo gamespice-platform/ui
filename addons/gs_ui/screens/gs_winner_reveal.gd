@@ -315,7 +315,7 @@ func _build() -> void:
 
 
 func describe() -> Dictionary:
-	return {"active": is_active(), "elapsed": snappedf(_t, 0.01), "winner": name_label.text if name_label != null else "",
+	return {"active": call(&"is_active"), "elapsed": snappedf(_t, 0.01), "winner": name_label.text if name_label != null else "",
 		"reduced_motion": reduced_motion}
 
 

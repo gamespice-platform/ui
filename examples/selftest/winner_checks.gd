@@ -27,10 +27,10 @@ func _test_winner_avatars() -> void:
 	press.action = &"ui_accept"
 	press.pressed = true
 	r._unhandled_input(press)
-	_check(ended.is_empty() and r.is_active(), "a skip key on its first frame is ignored")
+	_check(ended.is_empty() and r.call(&"is_active"), "a skip key on its first frame is ignored")
 	r.advance(r.skip_grace)
 	r._unhandled_input(press)
-	_check(ended == [true] and not r.is_active(), "and ends it once the grace is over")
+	_check(ended == [true] and not r.call(&"is_active"), "and ends it once the grace is over")
 	r.free()
 	_done()
 

@@ -152,7 +152,7 @@ func _test_winner_reveal() -> void:
 	r.finished.connect(func(skipped: bool) -> void: ended.append(skipped))
 	_check(not r.present([]).ok, "no entries is refused")
 	var entries := [{"name": "Ada", "score": "25 kills"}, {"name": "Bo", "score": "19 kills"}]
-	_check(r.present(entries).ok and r.visible and r.is_active(), "two entries are shown")
+	_check(r.present(entries).ok and r.visible and r.call(&"is_active"), "two entries are shown")
 	_check(r.name_label.text == "Ada" and r.title_label.text == "WINNER" and r.subtitle_label.text == "25 kills",
 		"the winner's name under the title, with the score")
 	_check(r.name_label.visible_ratio == 0.0 and (r.places[0]["column"] as Control).size.y == 0.0,
@@ -166,7 +166,7 @@ func _test_winner_reveal() -> void:
 	_check(ended == [false] and not r.visible, "its time runs out by itself")
 	var _again := r.present(entries)
 	r.skip_button.pressed.emit()
-	_check(ended == [false, true] and not r.is_active(), "the skip button ends it, skipped")
+	_check(ended == [false, true] and not r.call(&"is_active"), "the skip button ends it, skipped")
 	r.reduced_motion = true
 	var _still := r.present(entries)
 	_check(r.name_label.visible_ratio == 1.0 and (r.places[0]["column"] as Control).size.y > 0.0 and r.title_label.scale == Vector2.ONE,
